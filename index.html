@@ -537,7 +537,9 @@ function geom(){
 function setPos(c,x,y,s,rot){c.x=x;c.y=y;c.el.style.transform=`translate(${x}px,${y}px) scale(${s||1}) rotate(${rot||0}deg)`}
 function weight(i){let w=[3,2,1.2,.6,.3,.15][Math.min(srs[i]||0,5)];if(hot.has(i))w*=4;return w}
 function pick(arr,wf){let t=0;const ws=arr.map(x=>{const w=wf(x);t+=w;return w});let r=Math.random()*t;for(let k=0;k<arr.length;k++){r-=ws[k];if(r<=0)return arr[k]}return arr[arr.length-1]}
-function newAnswer(ex){const c=[...new Set(deck.items.filter((it,i)=>!pool||pool.has(i)).map(i=>i.a))].filter(a=>!ex.includes(a));if(!c.length)return null;return pick(c,a=>deck.items.reduce((s,it,i)=>s+(it.a===a&&(!pool||pool.has(i))?weight(i):0),0))}
+/* each formula gets an equal share, however many card versions it has */
+function kshare(i){const f=deck.items[i].f;let n=0;deck.items.forEach((it,j)=>{if(it.f===f&&(!pool||pool.has(j)))n++});return 1/Math.max(1,n)}
+function newAnswer(ex){const c=[...new Set(deck.items.filter((it,i)=>!pool||pool.has(i)).map(i=>i.a))].filter(a=>!ex.includes(a));if(!c.length)return null;return pick(c,a=>deck.items.reduce((s,it,i)=>s+(it.a===a&&(!pool||pool.has(i))?weight(i)*kshare(i):0),0))}
 
 function fitTag(t){const L=t.textContent.length;t.style.fontSize=L>14?'13px':L>9?'15px':''}
 function renderBins(){
@@ -565,7 +567,7 @@ function spawn(g){
   const live=new Set(cards.filter(c=>c.state!=='fly').map(c=>c.idx));
   const fresh=cand.filter(i=>!live.has(i)&&i!==lastItem);
   if(fresh.length)cand=fresh;else{if(!deck.fixed&&onBelt>=1)return;if(cand.length>1)cand=cand.filter(i=>i!==lastItem)}
-  const idx=pick(cand,weight);lastItem=idx;
+  const idx=pick(cand,i=>weight(i)*kshare(i));lastItem=idx;
   const it=deck.items[idx],gold=Math.random()<C.gold;
   const el=document.createElement('div');el.className='card'+(gold?' gold':'');el.style.width=g.CW+'px';
   const env=document.createElement('div');env.className='env';
