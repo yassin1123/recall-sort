@@ -813,7 +813,7 @@ function runSession(extra){
   if(answers()<4){const more=order().filter(k=>(U.intro||{})[k]&&!keys.includes(k));for(const k of more){items=items.concat(keyItems(k));if(answers()>=4)break}}
   const first=!U.sessions;
   const go=()=>{track('session_start',{day:(U.sessions||0)+1,fresh:p.fresh.length,due:p.due.length,extra:extra?1:0});p.fresh.forEach(k=>{U.intro=U.intro||{};U.intro[k]=today()});U.stage=U.stage||{};U.cur={keys:[...p.due,...p.fresh],start:Object.fromEntries([...p.due,...p.fresh].map(k=>[k,stg(k)]))};saveU();
-    start(DECKS[0],(U.sessions||0)+1,{pool:new Set(items),goal:Math.max(8,Math.min(16,items.length+4)),sess:{first,title:extra?'Bonus round':'Day '+((U.sessions||0)+1)}})};
+    start(DECKS[0],(U.sessions||0)+1,{pool:new Set(items),goal:first?8:Math.max(8,Math.min(16,items.length+4)),sess:{first,title:extra?'Bonus round':'Day '+((U.sessions||0)+1)}})};
   if(p.fresh.length){const lb=$('#learnbody');lb.innerHTML='';p.fresh.forEach((k,j)=>{const c=document.createElement('div');c.className='lcard';c.style.animationDelay=(j*.08)+'s';c.innerHTML=`<small>${esc(OFF[k][0])} · ${esc(OFF[k][1])}</small><b>${esc(OFF[k][2])}</b>`;lb.appendChild(c)});$('#learngo').onclick=go;showOv('learn')}
   else go()}
 
