@@ -270,6 +270,10 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 .hi span{font-size:13px;color:var(--soft);font-weight:800}
 .cta.done{background:var(--teal);animation:none}
 .lrn{font-size:13px;font-weight:900;color:var(--red);margin:-2px 0 6px}
+.rate{text-align:center;margin:6px 0 10px}.rate small{display:block;font-weight:900;color:var(--soft);margin-bottom:8px}
+.rate div{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.rate button{border:3px solid var(--ink);background:var(--env);border-radius:999px;padding:8px 12px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.fbt{min-height:170px;padding:14px 16px;resize:none;font-size:16px;line-height:1.4}
+#fbBtn{margin-top:10px}
 .reset{display:block;margin:22px auto 6px;background:none;border:0;font-size:12px;color:var(--soft);text-decoration:underline;cursor:pointer}
 
 .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px}
@@ -392,7 +396,8 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
   <div class="srcs"><b>Official list</b>
     <a href="https://www.gov.uk/government/publications/gce-as-and-a-level-mathematics" target="_blank" rel="noopener">DfE: A level maths content ↗</a>
     <a href="https://www.aqa.org.uk/subjects/mathematics/a-level/mathematics-7357/specification/appendix-b-mathematical-formulae-and-identities" target="_blank" rel="noopener">AQA: Appendix B ↗</a></div>
-  <button class="reset" id="reset">Prototype: start over</button>
+  <button class="lk stk" id="fbBtn"><b>💬 Something annoying? Tell me</b><i>→</i></button>
+  <button class="reset" id="reset">Start over</button>
 </div></div>
 <nav class="tb" id="tb">
   <button data-t="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Today</button>
@@ -432,6 +437,19 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
  <symbol id="st" viewBox="0 0 24 24"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" stroke="#2b1d14" stroke-width="2" stroke-linejoin="round"/></symbol>
 </defs></svg>
 
+<script>
+/* Analytics: paste the PostHog project API key (starts phc_) below. Empty = nothing is sent. */
+window.RS_PH_KEY='';
+(function(){
+  var q=[],ph=null;
+  window.track=function(e,p){try{var pr=Object.assign({},p||{});if(ph)ph.capture(e,pr);else if(q.length<400)q.push([e,pr])}catch(_){}};
+  window.trackReg=function(p){try{if(ph)ph.register(p);else q.push(['__reg',p])}catch(_){}};
+  var key=window.RS_PH_KEY;if(!key)return;
+  import('https://cdn.jsdelivr.net/npm/posthog-js@1/+esm').then(function(m){var p=m.default||m.posthog;
+    p.init(key,{api_host:'https://eu.i.posthog.com',person_profiles:'always',autocapture:true,capture_pageview:true,capture_pageleave:true,persistence:'localStorage',session_recording:{maskAllInputs:true}});
+    ph=p;q.splice(0).forEach(function(x){x[0]==='__reg'?p.register(x[1]):p.capture(x[0],x[1])})}).catch(function(){});
+})();
+</script>
 <script>
 {
 const P=s=>s.split('|').map(x=>x.split('=').map(t=>t.trim())).filter(x=>x.length===2).map(([q,a])=>({q,a}));
@@ -611,6 +629,7 @@ function judge(c,k){
   {const ls=store.get('rs_ls_'+deck.id,{});ls[c.idx]=today();store.set('rs_ls_'+deck.id,ls)}
   if(selected===c){c.el.classList.remove('sel');selected=null}
   if(bins[k].a===c.a){
+    track('sort',{f:deck.items[c.idx].f,ok:1,first:c.revealed?0:1});
     combo++;spd=Math.min(1.8,spd+.06);const m=1+Math.min(3,Math.floor(combo/4)),gain=10*m*(c.gold?3:1);
     score+=gain;correctN++;sinceSwap++;
     if(!c.revealed){sFirst.add(deck.items[c.idx].f);rightFirst++;srs[c.idx]=Math.min(5,(srs[c.idx]||0)+1);const dd=store.get('rs_dd_'+deck.id,{}),t=today();dd[c.idx]=dd[c.idx]||[];if(!dd[c.idx].includes(t)){dd[c.idx].push(t);dd[c.idx]=dd[c.idx].slice(-4)}store.set('rs_dd_'+deck.id,dd)}
@@ -626,6 +645,7 @@ function judge(c,k){
     if(mode==='level'&&correctN>=C.goal){store.set('rs_srs_'+deck.id,srs);hud();win();return}
     swapBins();
   }else{
+    track('sort',{f:deck.items[c.idx].f,ok:0,first:c.revealed?0:1,picked:bins[k].a});
     combo=0;spd=Math.max(.8,spd-.2);mistakes++;if(!c.revealed)firstWrong++;sWrong.add(deck.items[c.idx].f);
     srs[c.idx]=0;missed.set(c.idx,true);hot.add(c.idx);
     c.revealed=true;c.el.querySelector('.rev').textContent='→ '+c.a;c.el.classList.add('wrong');
@@ -660,7 +680,7 @@ function loop(t){
     if(!running)break;
     if(c.state==='belt'){
       c.el.style.width=g.CW+'px';setPos(c,c.x+v*dt,g.by,1,c.rot);
-      if(c.x>g.bw-g.CW*.5){hot.add(c.idx);combo=0;spd=Math.max(.8,spd-.2);mistakes++;toDock(c)}
+      if(c.x>g.bw-g.CW*.5){track('sort_miss',{f:deck.items[c.idx].f});hot.add(c.idx);combo=0;spd=Math.max(.8,spd-.2);mistakes++;toDock(c)}
     }else if(c.state==='dock')placeDock(c,g);
   }
   if(running)requestAnimationFrame(loop);
@@ -670,6 +690,7 @@ function start(d,n,o){
   store.set('rs2_cur',d.id);lastArgs=[d,n,o];pool=o&&o.pool||null;sess=o&&o.sess||null;
   if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
   try{ac&&ac.resume()}catch(e){}
+  window.__gt=Date.now();
   deck=d;mode=n?'level':'endless';level=n||0;C=cfg(level,!n);if(o&&o.goal)C.goal=o.goal;spd=1;sFirst=new Set();sWrong=new Set();
   srs=store.get('rs_srs_'+deck.id,{});best=store.get('rs_best_'+deck.id,0);
   cards.forEach(c=>c.el.remove());cards=[];fx.innerHTML='';
@@ -701,6 +722,7 @@ function confetti(){const cols=['#d9442f','#2f63c4','#f2b134','#24998a','#fffaf0
 function finish(){running=false;slowT=0;$('#slowfx').classList.remove('on');bumpStreak()}
 function win(){
   finish();
+  track('game_end',{r:'win',mistakes,score,secs:Math.round((Date.now()-window.__gt)/1000),day:sess?(U.sessions||0)+1:0,title:sess?sess.title:'level '+level});
   if(sess){runLadder(mistakes<=1?3:mistakes<=3?2:1);return}
   const stars=mistakes<=1?3:mistakes<=3?2:1;
   const p=prog(deck);p.s[level]=Math.max(p.s[level]||0,stars);if(level>=p.u&&level<LEVELS)p.u=level+1;store.set('rs2_prog_'+deck.id,p);
@@ -719,6 +741,7 @@ function win(){
 }
 function lose(){
   if(!running)return;finish();
+  track('game_end',{r:'lose',correct:correctN,goal:C.goal,mistakes,score,secs:Math.round((Date.now()-window.__gt)/1000),day:sess?(U.sessions||0)+1:0,title:sess?sess.title:'level '+level});
   tone(300,.18,'sawtooth',.07);tone(200,.22,'sawtooth',.07,.14);tone(120,.35,'sawtooth',.07,.3);buzz([60,60,120]);
   let near='',title='Jammed!';
   if(mode==='level'){const left=C.goal-correctN;near=left<=Math.ceil(C.goal*.3)?`So close! ${left} more to go`:`${left} to go. Same formulas, have another go.`}
@@ -729,7 +752,7 @@ function lose(){
    <div class="rstats"><div><b>${score}</b>score</div><div><b>${acc}%</b>first try</div><div><b>${lockedN()}/${avail().length}</b>locked in</div></div>
    ${reviewHtml()}
    <div class="row"><button class="btn alt stk" id="rb1">Home</button><button class="btn stk" id="rb2">Try again</button></div>`;
-  $('#rb1').onclick=home;$('#rb2').onclick=()=>start(...lastArgs);
+  $('#rb1').onclick=home;$('#rb2').onclick=()=>{track('retry');start(...lastArgs)};
   setTimeout(()=>$('#result').classList.add('on'),450);
 }
 function openLevels(d){
@@ -749,7 +772,7 @@ function openLevels(d){
   $('#lend').onclick=()=>start(d,0);
   ['home','result'].forEach(id=>$('#'+id).classList.remove('on'));$('#levels').classList.add('on');
 }
-function showOv(id){['home','levels','result','list','why','onb','learn','check','path','me'].forEach(x=>{const e=$('#'+x);if(e)e.classList.toggle('on',x===id)});const e=$('#'+id);if(e)e.scrollTop=0;
+function showOv(id){if(window.__ov!==id){window.__ov=id;track('screen',{name:id})}['home','levels','result','list','why','onb','learn','check','path','me'].forEach(x=>{const e=$('#'+x);if(e)e.classList.toggle('on',x===id)});const e=$('#'+id);if(e)e.scrollTop=0;
   const tb=$('#tb');tb.classList.toggle('on',['home','path','me'].includes(id));tb.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.t===id))}
 let U=store.get('rs3_user',null);const saveU=()=>store.set('rs3_user',U);
 const BOARDS=[['AQA',''],['Edexcel','Pearson'],['OCR A',''],['OCR B','MEI'],['Eduqas',''],['WJEC','Wales'],['CCEA','Northern Ireland']];
@@ -787,7 +810,7 @@ function runSession(extra){
   const answers=()=>new Set(items.map(i=>DECKS[0].items[i].a)).size;
   if(answers()<4){const more=order().filter(k=>(U.intro||{})[k]&&!keys.includes(k));for(const k of more){items=items.concat(keyItems(k));if(answers()>=4)break}}
   const first=!U.sessions;
-  const go=()=>{p.fresh.forEach(k=>{U.intro=U.intro||{};U.intro[k]=today()});U.stage=U.stage||{};U.cur={keys:[...p.due,...p.fresh],start:Object.fromEntries([...p.due,...p.fresh].map(k=>[k,stg(k)]))};saveU();
+  const go=()=>{track('session_start',{day:(U.sessions||0)+1,fresh:p.fresh.length,due:p.due.length,extra:extra?1:0});p.fresh.forEach(k=>{U.intro=U.intro||{};U.intro[k]=today()});U.stage=U.stage||{};U.cur={keys:[...p.due,...p.fresh],start:Object.fromEntries([...p.due,...p.fresh].map(k=>[k,stg(k)]))};saveU();
     start(DECKS[0],(U.sessions||0)+1,{pool:new Set(items),goal:Math.max(8,Math.min(16,items.length+4)),sess:{first,title:extra?'Bonus round':'Day '+((U.sessions||0)+1)}})};
   if(p.fresh.length){const lb=$('#learnbody');lb.innerHTML='';p.fresh.forEach((k,j)=>{const c=document.createElement('div');c.className='lcard';c.style.animationDelay=(j*.08)+'s';c.innerHTML=`<small>${esc(OFF[k][0])} · ${esc(OFF[k][1])}</small><b>${esc(OFF[k][2])}</b>`;lb.appendChild(c)});$('#learngo').onclick=go;showOv('learn')}
   else go()}
@@ -811,11 +834,11 @@ function runCheck(next,baseline){
     const fin=(ok,btn)=>{if(ok)score++;w.querySelectorAll('.co').forEach(b=>{b.disabled=true;if(b.dataset.a===q.a)b.classList.add('sel');else if(b===btn)b.classList.add('bad')});
       tone(ok?660:150,.1,ok?'triangle':'square',.08);setTimeout(()=>{k++;k<qs.length?ask():done()},ok?450:900)};
     w.querySelectorAll('.co').forEach(b=>b.onclick=()=>fin(b.dataset.a===q.a,b));$('#idk').onclick=()=>fin(false,null)};
-  const done=()=>{U.checks=U.checks||[];U.checks.push({d:today(),s:score,n:qs.length});saveU();
+  const done=()=>{U.checks=U.checks||[];U.checks.push({d:today(),s:score,n:qs.length});saveU();track('check',{score,n:qs.length,baseline:baseline?1:0,nth:U.checks.length});
     const c=U.checks,first=c[0];
     w.innerHTML=`<div class="splash"><div class="kick">${baseline?'Your baseline':'Check-in'}</div><div class="bigsc disp">${score}<small>/${qs.length}</small></div>
       ${chartHtml()}<p>${baseline?'Check-in every week. Watch it climb.':score>first.s?`Up from ${first.s}. It's working.`:'Keep going. Next check-in shows it.'}</p></div>
-      <button class="cta" id="cgo">${baseline?'Start learning':'Done'}</button>`;
+      <button class="cta" id="cgo">Done</button>`;
     $('#cgo').onclick=next;if(!baseline&&score>first.s)confetti()};
   ask();showOv('check');
 }
@@ -850,7 +873,7 @@ function runLadder(stars){
     const head=`<div class="lad">${[1,2,3,4].map(n=>`<span class="${n<st?'p':n===st?'c':''}">${n}</span>`).join('')}<b>${STEPS[st]}</b></div><h2 class="oq cq">${esc(it.q)}</h2>`;
     const result=(ok)=>{const was=stg(k);
       if(ok){if(was===4){if(U.st4[k]&&U.st4[k]!==t){U.stage[k]=5;ups.push(k)}else U.st4[k]=U.st4[k]||t}else{U.stage[k]=was+1;ups.push(k);if(was+1===4)U.st4[k]=t}}
-      else U.stage[k]=Math.max(1,was-1);saveU();
+      else U.stage[k]=Math.max(1,was-1);saveU();track('ladder',{f:k,step:STEPS[was],ok:ok?1:0});
       const fb=document.createElement('div');fb.className='lfb '+(ok?'ok':'no');
       fb.innerHTML=ok?(stg(k)>=5?'🔒 Locked!':was===4?'✓ Again tomorrow to lock it':`✓ Level up: ${STEPS[stg(k)]}`):`✗ It's <b>${esc(it.a)}</b>`;
       const nx=document.createElement('button');nx.className='cta';nx.textContent='Next';nx.onclick=()=>{i++;step()};
@@ -869,11 +892,13 @@ function runLadder(stars){
         $('#slots').classList.add(ok?'good':'badS');result(ok)}}
     showOv('check')};
   const summary=()=>{U.done=today();U.sessions=(U.sessions||0)+1;saveU();
-    const uniq=[...new Set(ups)];
+    const uniq=[...new Set(ups)];trackReg({sessions:U.sessions});track('day_done',{day:U.sessions,levels:uniq.length,stars});
     w.innerHTML=`<div class="splash"><div class="kick">Day done</div><div class="bigstars">${[1,2,3].map(n=>starSvg(n<=stars,'in')).join('')}</div>
       <h1>${uniq.length?'+'+uniq.length+' level'+(uniq.length>1?'s':''):'Practice banked'}</h1>
       <div class="ups">${uniq.slice(0,6).map(k=>`<div class="up"><span>${esc(OFF[k][1])}</span><b>${STEPS[Math.min(5,stg(k))]}</b></div>`).join('')}</div></div>
+      <div class="rate" id="rate"><small>How was that?</small><div>${[['easy','😴 Too easy'],['ok','👌 Just right'],['hard','😵 Too hard']].map(([v,l])=>`<button data-r="${v}">${l}</button>`).join('')}</div></div>
       <button class="cta" id="sdone">Done</button><button class="ghost" id="sx">Extra round</button>`;
+    w.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{track('rate',{v:b.dataset.r,day:U.sessions});$('#rate').innerHTML='<small>Thanks! That tunes the difficulty 🙏</small>'});
     $('#sdone').onclick=home;$('#sx').onclick=()=>runSession(true);if(uniq.length)confetti();tone(523,.15,'triangle',.12);tone(784,.3,'triangle',.12,.15);showOv('check')};
   step();
 }
@@ -881,36 +906,36 @@ function runLadder(stars){
 /* ---------- first open: the whole path ---------- */
 let OD={};
 function onb(step){
-  const w=$('#onbw');const total=5;
+  const w=$('#onbw');const total=2;
   const top=n=>`<div class="onb-top"><button class="obk" aria-label="Back" data-b="${n-1}">←</button><div class="dots">${Array.from({length:total},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div></div>`;
   const opts=(list,key,next)=>`<div class="opts2">${list.map(([v,sub])=>`<button class="opt" data-k="${key}" data-v="${esc(v)}" data-n="${next}"><span>${esc(v)}${sub?`<small>${esc(sub)}</small>`:''}</span><span>›</span></button>`).join('')}</div>`;
-  if(step===0)w.innerHTML=`<div class="splash"><div class="logo"><div class="disp">RECALL<span>SORT</span></div></div>
+  if(step===0){window.__ot=window.__ot||Date.now();track('onb_start');
+    w.innerHTML=`<div class="splash"><div class="logo"><div class="disp">RECALL<span>SORT</span></div></div>
     <h1>Every A-level Maths formula. Locked in.</h1><div class="badges"><span class="sci">🧪 Science-backed</span><span>2 min a day</span><span>Free</span></div></div>
-    <button class="cta" data-n="1">Get started</button><button class="ghost" data-n="4">I already have an account</button>`;
+    <button class="cta" data-n="1">Start<small>No sign-up · 2 taps to play</small></button><p class="proto">No account, no names. Anonymous usage stats help me improve it.</p>`}
   if(step===1)w.innerHTML=top(1)+`<h2 class="oq">Your exam board?</h2>`+opts(BOARDS,'board',2);
   if(step===2)w.innerHTML=top(2)+`<h2 class="oq">Your year?</h2>`+opts([['Year 12','Exams in summer '+(new Date().getFullYear()+(new Date().getMonth()>7?2:1))],['Year 13','Exams this summer'],['Resitting','Exams this summer']],'year',3);
-  if(step===3)w.innerHTML=top(3)+`<h2 class="oq">Daily reminder?</h2>`+opts([['After school','4pm'],['Evening','8pm'],['Morning','7:30am']],'nudge',4);
-  if(step===4)w.innerHTML=top(4)+`<h2 class="oq">Save your progress</h2>
-    <div class="opts2"><button class="sso" data-sso="Apple"> Continue with Apple</button><button class="sso l" data-sso="Google">G&nbsp; Continue with Google</button>
-    <input class="field" id="nm" placeholder="Or just your first name" autocomplete="given-name"><button class="sso l" id="nmgo">Continue</button></div>
-    <div class="spacer"></div><button class="ghost" id="skip">Skip for now</button><p class="proto">Prototype: nothing is saved online.</p>`;
-  if(step===5){
+  if(step===3){
     const y=OD.year==='Year 12'?'12':'13';const now=new Date();const ey=now.getFullYear()+(now.getMonth()>7?1:0)+(y==='12'?1:0);
-    U={name:OD.name||'',board:OD.board||'AQA',year:y,exam:String(ey),nudge:OD.nudge||'After school',intro:{},sessions:0,done:''};saveU();
-    const n=avail().length,pd=perDay(),wk=weeksTo(targetDate());
-    w.innerHTML=top(5)+`<h2 class="oq">${U.name?esc(U.name)+', here\'s':'Here\'s'} your plan</h2>
-    <div class="plan stk"><div class="pstat"><div><b>${n}</b><small>formulas</small></div><div><b>${pd}</b><small>new a day</small></div><div><b>${wk}</b><small>weeks to April</small></div></div>
-    <div class="pnote ${ENG(U.board)?'':'warn'}">${ENG(U.board)?'✓ Official DfE list. Nothing missing.':'Your board\'s list is being checked.'}</div>
-    <div class="pnote sci2">🧪 Science-backed: testing, spacing, mixing topics</div></div>
-    <div class="spacer"></div><button class="cta" id="plgo">Start<small>60-second check first, so you can see your progress</small></button>`;
-  }
-  w.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{if(b.dataset.k){OD[b.dataset.k]=b.dataset.v;b.classList.add('sel');setTimeout(()=>onb(+b.dataset.n),180)}else onb(+b.dataset.n)});
+    U={name:'',board:OD.board||'AQA',year:y,exam:String(ey),intro:{},sessions:0,done:'',first:today()};saveU();
+    trackReg({board:U.board,year:U.year,resit:OD.year==='Resitting'?1:0,sessions:0});
+    track('onb_done',{board:U.board,year:OD.year,secs:Math.round((Date.now()-(window.__ot||Date.now()))/1000)});
+    runSession(false);return}
+  w.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{if(b.dataset.k){OD[b.dataset.k]=b.dataset.v;track('onb_pick',{q:b.dataset.k,v:b.dataset.v});b.classList.add('sel');setTimeout(()=>onb(+b.dataset.n),180)}else onb(+b.dataset.n)});
   w.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>onb(Math.max(0,+b.dataset.b)));
-  w.querySelectorAll('[data-sso]').forEach(b=>b.onclick=()=>{OD.name='';onb(5)});
-  const nm=$('#nmgo');if(nm)nm.onclick=()=>{OD.name=($('#nm').value||'').trim().slice(0,20);onb(5)};
-  const sk=$('#skip');if(sk)sk.onclick=()=>{OD.name='';onb(5)};
-  const pg=$('#plgo');if(pg)pg.onclick=()=>runCheck(()=>runSession(false),true);
   showOv('onb');
+}
+function openFb(back){
+  const w=$('#checkw');track('feedback_open');
+  w.innerHTML=`<div class="onb-top"><button class="obk" aria-label="Back" id="fbx">←</button></div>
+    <h2 class="oq">What should I fix?</h2>
+    <textarea class="field fbt" id="fbt" maxlength="800" placeholder="Anything. Confusing bits, bugs, too fast, a formula that's wrong or missing..."></textarea>
+    <div class="spacer"></div><button class="cta" id="fbs">Send</button><p class="proto">Anonymous. Please don't put your name or contact details.</p>`;
+  $('#fbx').onclick=back;
+  $('#fbs').onclick=()=>{const t=($('#fbt').value||'').trim();if(!t){$('#fbt').focus();return}
+    track('feedback',{text:t.slice(0,800),day:U?U.sessions||0:0,screen_from:'app'});
+    w.innerHTML=`<div class="splash"><div class="bigsc disp">🙏</div><h1>Thank you</h1><p>I read every one of these.</p></div><button class="cta" id="fbd">Done</button>`;$('#fbd').onclick=back};
+  showOv('check');setTimeout(()=>{const t=$('#fbt');if(t)t.focus()},250);
 }
 
 function streakN(){const s=store.get('rs2_streak',{d:'',n:0});const y=new Date();y.setDate(y.getDate()-1);return (s.d===today()||s.d===y.toLocaleDateString('en-CA'))?s.n:0}
@@ -938,7 +963,7 @@ function home(){
   else if(done){$('#ctat').textContent='Day done ✓';$('#ctas').textContent='Tap for a bonus round'}
   else{const p=plan(false),bits=[];if(p.due.length)bits.push(p.due.length+' recap');if(p.fresh.length)bits.push(p.fresh.length+' new');$('#ctat').textContent='Start Day '+((U.sessions||0)+1);$('#ctas').textContent=(bits.join(' · ')||'Refresh')+' · 2 min'}
   $('#cta').classList.toggle('done',done);$('#cta').onclick=()=>runSession(done);
-  $('#ckban').innerHTML=checkDue()&&(U.checks||[]).length?'<button class="ck">📈 Weekly check-in · 60 sec</button>':'';const cb=$('#ckban .ck');if(cb)cb.onclick=()=>runCheck(home,false);
+  {const nC=(U.checks||[]).length;$('#ckban').innerHTML=!nC&&U.sessions?'<button class="ck">📈 Get your starting score · 60 sec</button>':nC&&checkDue()?'<button class="ck">📈 Weekly check-in · 60 sec</button>':'';const cb=$('#ckban .ck');if(cb)cb.onclick=()=>runCheck(home,!nC);}
   const ui=unitInfo(),cur=ui.find(x=>x.status==='now')||ui.find(x=>x.status==='next');
   $('#nextU').innerHTML=cur?`<span class="ni">${cur.u[2]}</span><span class="nt"><b>${cur.u[1]}</b><span class="bar2"><i style="width:${cur.keys.length?cur.lk/cur.keys.length*100:0}%"></i></span><small>${cur.lk}/${cur.keys.length} locked · see your path</small></span><i class="arr">→</i>`:'';
   $('#nextU').onclick=openPath;
@@ -962,10 +987,10 @@ function openMe(){
   $('#mename').textContent=U.name||'You';$('#meinfo').textContent=`${U.board} · Year ${U.year} · exams ${U.exam}`;
   $('#mStreak').textContent=streakN();$('#mDays').textContent=U.sessions||0;$('#mLocked').textContent=lockedN();
   const pc=$('#progc'),c=U.checks||[];
-  pc.innerHTML=c.length?`<div class="ph"><b>Your recall</b><span>${c.length>1?`${c[0].s} → ${c[c.length-1].s}`:c[0].s+'/'+c[0].n}</span></div>${chartHtml()}${checkDue()?'<button class="ck">Check-in · 60 sec</button>':`<small class="nx">Next check-in in ${Math.max(1,7-(dayN(today())-dayN(c[c.length-1].d)))} days</small>`}`:'<div class="ph"><b>Your recall</b></div><small class="nx">Do Day 1 to get your baseline</small>';
+  pc.innerHTML=c.length?`<div class="ph"><b>Your recall</b><span>${c.length>1?`${c[0].s} → ${c[c.length-1].s}`:c[0].s+'/'+c[0].n}</span></div>${chartHtml()}${checkDue()?'<button class="ck">Check-in · 60 sec</button>':`<small class="nx">Next check-in in ${Math.max(1,7-(dayN(today())-dayN(c[c.length-1].d)))} days</small>`}`:'<div class="ph"><b>Your recall</b></div><small class="nx">Do Day 1, then get your starting score</small>';
   const b=pc.querySelector('.ck');if(b)b.onclick=()=>runCheck(openMe,false);
-  $('#toWhy').onclick=()=>showOv('why');
-  $('#reset').onclick=()=>{['rs3_user','rs_srs_mustknow','rs_dd_mustknow','rs_ls_mustknow','rs2_streak','rs2_prog_mustknow'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});U=null;OD={};onb(0)};
+  $('#toWhy').onclick=()=>showOv('why');$('#fbBtn').onclick=()=>openFb(openMe);
+  $('#reset').onclick=()=>{track('reset',{sessions:U.sessions||0});['rs3_user','rs_srs_mustknow','rs_dd_mustknow','rs_ls_mustknow','rs2_streak','rs2_prog_mustknow'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});U=null;OD={};onb(0)};
   showOv('me');
 }
 document.querySelectorAll('#tb button').forEach(b=>b.onclick=()=>{const t=b.dataset.t;t==='home'?home():t==='path'?openPath():openMe()});
@@ -987,6 +1012,8 @@ $('#quit').addEventListener('click',()=>home());
 
 const sf=document.createElement('div');sf.id='slowfx';belt.appendChild(sf);
 dock=Array(4).fill(null);dockN=4;score=0;combo=0;mode='level';C=cfg(1);
+if(U)trackReg({board:U.board,year:U.year,sessions:U.sessions||0});
+track('app_open',{returning:U?1:0,sessions:U?U.sessions||0:0,days_since_first:U&&U.first?dayN(today())-dayN(U.first):null,done_today:U&&U.done===today()?1:0,ref:document.referrer||''});
 home();
 }
 </script>
