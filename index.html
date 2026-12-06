@@ -12,7 +12,7 @@
    TYPE: Lilita One for shouty game type, Nunito for everything read. LAYOUT: phone column; sticker style with thick outlines and hard shadows. */
 :root{color-scheme:light;--paper:#f7ecd6;--paper2:#efdfc0;--ink:#2b1d14;--soft:#7a5c44;--env:#fffaf0;--red:#d9442f;--blue:#2f63c4;--gold:#f2b134;--teal:#24998a;--kraft:#c99c5e;--df:'Lilita One','Arial Rounded MT Bold','Arial Black',system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:800 16px/1.3 Nunito,system-ui,sans-serif;touch-action:none;
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;color:var(--ink);font:800 16px/1.3 Nunito,system-ui,sans-serif;touch-action:none;
   background:var(--paper) repeating-linear-gradient(45deg,rgba(122,92,68,.05) 0 2px,transparent 2px 9px)}
 button{font:inherit;color:inherit}
 .disp{font-family:var(--df);font-weight:400;letter-spacing:.01em}
@@ -810,7 +810,9 @@ function plan(extra){
   const t=today(),intro=Object.keys(U.intro||{}),last=U.last||{};
   const learning=intro.filter(k=>stg(k)<5&&last[k]!==t).sort((x,y)=>(last[x]||'').localeCompare(last[y]||''));
   const old=intro.filter(k=>stg(k)>=5&&dayN(t)-dayN(last[k]||t)>=14);
-  const fresh=extra?[]:order().filter(k=>!(U.intro||{})[k]).slice(0,(U.sessions||0)===0?4:perDay());
+  // if today's new cards were shown but the round was quit, replay those instead of piling on 4 more
+  const unfinished=U.done!==t&&intro.some(k=>U.intro[k]===t);
+  const fresh=(extra||unfinished)?[]:order().filter(k=>!(U.intro||{})[k]).slice(0,(U.sessions||0)===0?4:perDay());
   let due=[...learning.slice(0,6),...old.slice(0,2)];
   if(extra||(!due.length&&!fresh.length))due=[...intro].sort(()=>Math.random()-.5).slice(0,6);
   return{due,fresh}}
