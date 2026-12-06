@@ -76,15 +76,15 @@ h1.q{margin:4px 0 0;font-size:24px;font-weight:900;color:var(--ink2)}
 .tabs button.on{background:var(--bl);border:2px solid var(--bb)}
 /* lesson */
 .srow{display:flex;justify-content:space-between;align-items:center;margin-top:16px;min-height:18px}
-.belt{margin-top:10px;height:96px;border-radius:20px;background:#3b4a5a;box-shadow:inset 0 -6px 0 #2c3946;position:relative;flex:none;z-index:4}
+.belt{margin-top:10px;height:104px;border-radius:20px;background:#3b4a5a;box-shadow:inset 0 -6px 0 #2c3946;position:relative;flex:none;z-index:4}
 .belt .clip{position:absolute;inset:0;border-radius:20px;overflow:hidden}
 .belt .tr{position:absolute;left:-26px;right:-26px;bottom:12px;height:10px;background:repeating-linear-gradient(90deg,#52637a 0 12px,transparent 12px 26px);animation:belt .9s linear infinite;will-change:transform}
 @keyframes belt{to{transform:translateX(26px)}}
 .belt .end{position:absolute;right:0;top:0;bottom:0;width:34px;background:repeating-linear-gradient(180deg,#ff4b4b 0 10px,#ea2b2b 10px 20px)}
-.bcard{position:absolute;left:0;top:14px;width:min(170px,48%);min-height:58px;border-radius:14px;background:#fff;box-shadow:0 4px 0 #cfd8e2;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 8px;text-align:center;touch-action:none;will-change:transform;cursor:grab;animation:cin .2s ease-out;border:3px solid transparent}
+.bcard{position:absolute;left:0;top:12px;width:min(118px,33%);min-height:66px;border-radius:14px;background:#fff;box-shadow:0 4px 0 #cfd8e2;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 8px;text-align:center;touch-action:none;will-change:transform;cursor:grab;animation:cin .2s ease-out;border:3px solid transparent}
 @keyframes cin{from{opacity:0}}
-.bcard small{font-size:10px;letter-spacing:.5px;color:var(--mute);font-weight:900;text-transform:uppercase}
-.bcard b{font-size:18px;font-weight:900;color:var(--ink);line-height:1.15}
+.bcard small{font-size:9px;letter-spacing:.5px;color:var(--mute);font-weight:900;text-transform:uppercase}
+.bcard b{font-size:15px;font-weight:900;color:var(--ink);line-height:1.15}
 .bcard.held{border-color:var(--b);box-shadow:0 16px 24px rgba(0,0,0,.18);z-index:60;cursor:grabbing}
 .bcard.sel{border-color:var(--b)}
 .bcard.no{border-color:var(--r)}
@@ -97,6 +97,7 @@ h1.q{margin:4px 0 0;font-size:24px;font-weight:900;color:var(--ink2)}
 @keyframes flip{0%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
 .bin.good .pl{background:var(--gl);color:var(--gd)}
 .bin.bad{animation:shake .35s}.bin.bad .pl{background:var(--rl);color:var(--rd)}
+.spd{display:flex;align-items:center;gap:3px}.spd small{font-size:11px;font-weight:900;color:var(--mute);letter-spacing:.5px;margin-right:4px}.spd i{width:12px;height:8px;border-radius:3px;background:var(--line)}.spd i.on{background:var(--o)}
 .hint{font-size:15px;font-weight:900;color:var(--mute);transition:opacity .3s}
 .mid{flex:1;display:flex;align-items:center;justify-content:center;position:relative}
 .pop{font-size:30px;font-weight:900;color:var(--g);animation:pop .7s forwards}
@@ -441,9 +442,9 @@ function startLesson(extra){
   if(answers(keys)<3){for(const k of order()){if(!keys.includes(k)&&intro(k)){keys.push(k);if(answers(keys)>=3)break}}}
   if(answers(keys)<3){for(const k of order()){if(!keys.includes(k)){keys.push(k);U.intro[k]=today();if(!p.fresh.includes(k))p.fresh.push(k);if(answers(keys)>=3)break}}}
   saveU();
-  const n=first?8:Math.min(14,Math.max(8,keys.length*2));
+  const n=first?12:Math.min(20,Math.max(12,keys.length*3));
   // sort queue: every formula gets turns, never the same formula twice in a row
-  const pool=keys.flatMap(k=>{const its=keyItems(k);return stg(k)>=3&&its.length>1?its.slice(1):its.slice(0,Math.max(1,its.length))});
+  let pool=keys.flatMap(k=>{const its=keyItems(k).filter(i=>!isNum(ITEMS[i].a));return stg(k)>=3&&its.length>1?its.slice(1):its});if(!pool.length)pool=keys.flatMap(keyItems);
   const q=[];let lastF=null,guard=0;
   while(q.length<n&&guard++<500){const c=shuffle(pool).find(i=>ITEMS[i].f!==lastF)||pool[0];
     const perK=keys.length?Math.ceil(n/keys.length)+1:n;if(q.filter(i=>ITEMS[i].f===ITEMS[c].f).length>=perK&&guard<400)continue;q.push(c);lastF=ITEMS[c].f}
@@ -474,44 +475,53 @@ function exIntro(k){
     <div style="flex:1"></div><button class="btn" id="go">Continue</button></div>`;
   $('#go').onclick=()=>{sfx.tap();L.done++;prog();next()}}
 
-/* level 1: drag the card off the belt into the right bin */
+/* level 1: a stream of cards on the belt; drag each into the right bin. Speed follows the player. */
 let lane=null;
 const BINC=[['#ce82ff','#a568cc'],['#1cb0f6','#1899d6'],['#ff9600','#e08500']];
 function stopLane(){if(lane){lane.run=false;lane=null}}
-function sameKind(a,b){return isNum(a)===isNum(b)}
-function sortOpts(it){
-  const out=[it.a],add=x=>{if(x&&!out.includes(x)&&sameKind(x,it.a)&&out.length<3)out.push(x)};
-  shuffle(L.keys.filter(k=>k!==it.f).flatMap(keyItems)).forEach(i=>add(ITEMS[i].a));
-  lures(it.a,it.f).forEach(add);
-  if(isNum(it.a)){const n=parseFloat(it.a.replace('−','-'));[n+1,n-1,n*2,0,1,2,10].forEach(v=>add(String(v).replace('-','−')))}
-  return shuffle(out)}
+function decoy(){const have=new Set(lane.ans);
+  const pool=[...shuffle(L.keys.flatMap(keyItems)).map(i=>ITEMS[i].a),...shuffle(ITEMS).map(it=>it.a)];
+  return pool.find(a=>!have.has(a)&&!isNum(a))||'x'}
+function speed(){const v=lane.lvl;return{secs:Math.max(3.2,(L.first?10:9)-v*.6),gap:Math.max(.75,(L.first?3.4:3)-v*.24),max:Math.min(4,1+Math.floor(v/2))}}
 function exSort(){
-  $('#ex').innerHTML=`<div class="srow"><span class="tag" style="color:var(--p)">LEVEL 1 · SORT</span><span class="tag" id="combo" style="color:var(--o)"></span></div>
+  $('#ex').innerHTML=`<div class="srow"><span class="tag" style="color:var(--p)">LEVEL 1 · SORT</span><span class="spd" id="spd" aria-label="Speed"></span></div>
     <div class="belt" id="belt"><div class="clip"><div class="tr"></div><div class="end"></div></div></div>
-    <div class="mid" id="mid">${(U.sessions||0)===0?'<div class="hint" id="hint">Drag the card into the right bin</div>':''}</div>
+    <div class="mid" id="mid">${(U.sessions||0)===0?'<div class="hint" id="hint">Drag each card into the right bin</div>':''}<span class="tag" id="combo" style="color:var(--o);position:absolute;top:10px;right:0"></span></div>
     <div class="bins" id="bins">${BINC.map((c,i)=>`<button class="bin" data-i="${i}" style="background:${c[0]};box-shadow:0 8px 0 ${c[1]},inset 0 -22px 0 rgba(0,0,0,.10)"><span class="pl"></span></button>`).join('')}</div>`;
-  lane={run:true,c:null,ans:[]};
-  $('#bins').querySelectorAll('.bin').forEach(b=>b.onclick=()=>{const c=lane&&lane.c;if(c&&c.live&&c.sel)judgeSort(c,+b.dataset.i)});
-  nextCard()}
-function setBins(opts){lane.ans=opts;$('#bins').querySelectorAll('.bin').forEach((b,i)=>{const pl=b.querySelector('.pl');pl.textContent=opts[i];pl.style.fontSize=opts[i].length>14?'14px':opts[i].length>9?'16px':'19px';b.className='bin';void b.offsetWidth;b.classList.add('flip')})}
-function nextCard(){
-  if(!lane)return;
-  if(L.sorted>=L.n){stopLane();return afterSort()}
-  if(L.hearts<=0){stopLane();return outOfHearts()}
-  const idx=L.q.shift();if(idx==null){stopLane();return afterSort()}
-  const it=ITEMS[idx],[lab,body]=splitQ(it.q),belt=$('#belt');
-  setBins(sortOpts(it));
-  const card=document.createElement('div');card.className='bcard';card.innerHTML=(lab?`<small>${lab}</small>`:'')+`<b>${esc(body)}</b>`;belt.appendChild(card);
-  if(body.length>16)card.querySelector('b').style.fontSize='15px';
-  const W=belt.clientWidth,cw=card.offsetWidth,end=W-34-cw*.55,secs=Math.max(4,(L.first?9:7.5)-L.combo*.35);
-  const c={idx,it,el:card,x:8,v:(end-8)/secs,live:true,first:true,held:false,sel:false,end};lane.c=c;
-  card.style.transform='translate3d(8px,0,0)';
+  lane={run:true,cards:[],ans:['','',''],lvl:L.first?0:2,since:99,lastF:null,W:$('#belt').clientWidth,cw:0,okN:0};
+  const f=ITEMS[L.q[0]];lane.ans=[f.a,'',''];lane.ans[1]=decoy();lane.ans[2]=decoy();lane.ans=shuffle(lane.ans);lane.ans.forEach((a,i)=>setBin(i,a));
+  $('#bins').querySelectorAll('.bin').forEach(b=>b.onclick=()=>{const c=lane&&lane.cards.find(x=>x.live&&x.sel);if(c)judgeSort(c,+b.dataset.i)});
+  drawSpeed();
   let last=performance.now();
-  const step=t=>{if(!lane||!lane.run||lane.c!==c||!c.live)return;const dt=Math.min(.05,(t-last)/1000);last=t;
-    if(!c.held&&!c.sel){c.x+=c.v*dt;card.style.transform=`translate3d(${c.x.toFixed(1)}px,0,0)`;if(c.x>=c.end){c.live=false;miss(c);return}}
-    requestAnimationFrame(step)};
-  requestAnimationFrame(step);
-  dragify(c)}
+  const loop=t=>{if(!lane||!lane.run)return;const dt=Math.min(.05,(t-last)/1000);last=t;tick(dt);if(lane&&lane.run)requestAnimationFrame(loop)};
+  requestAnimationFrame(loop)}
+function drawSpeed(){const n=Math.min(5,1+Math.floor(lane.lvl/2));$('#spd').innerHTML=`<small>SPEED</small>${[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}`}
+function setBin(i,a){lane.ans[i]=a;const b=$('#bins').querySelectorAll('.bin')[i],pl=b.querySelector('.pl');pl.textContent=a;pl.style.fontSize=a.length>14?'14px':a.length>9?'16px':'19px';b.classList.remove('flip','good','bad');void b.offsetWidth;b.classList.add('flip')}
+function tick(dt){
+  if(L.hearts<=0){stopLane();return outOfHearts()}
+  const live=lane.cards.filter(c=>c.live);
+  if(L.sorted>=L.n&&!live.length){stopLane();return afterSort()}
+  const sp=speed(),end=lane.W-34,v=(end-8)/sp.secs;
+  // move: same speed for all, and a card never runs into the one ahead
+  const onBelt=live.filter(c=>!c.held).sort((a,b)=>b.x-a.x);let ahead=null;
+  for(const c of onBelt){if(!c.sel){let nx=c.x+v*dt;if(ahead)nx=Math.min(nx,ahead.x-lane.cw-10);c.x=Math.max(c.x,nx);c.el.style.transform=`translate3d(${c.x.toFixed(1)}px,0,0)`}
+    if(c.x+lane.cw*.45>=end){miss(c);return}ahead=c}
+  // spawn the next card when there's room
+  lane.since+=dt;
+  const room=!onBelt.length||Math.min(...onBelt.map(c=>c.x))>lane.cw+14;
+  if(room&&lane.since>=sp.gap&&live.length<sp.max&&L.sorted+live.length<L.n&&L.q.length)spawn()}
+function spawn(){
+  const live=lane.cards.filter(c=>c.live),need=new Set(live.map(c=>c.it.a)),free=[0,1,2].filter(i=>!need.has(lane.ans[i]));
+  const ok=it=>lane.ans.includes(it.a)||free.length;
+  let j=L.q.findIndex(i=>ITEMS[i].f!==lane.lastF&&ok(ITEMS[i]));if(j<0)j=L.q.findIndex(i=>ok(ITEMS[i]));if(j<0)return;
+  const idx=L.q.splice(j,1)[0],it=ITEMS[idx];
+  if(!lane.ans.includes(it.a))setBin(free[Math.floor(Math.random()*free.length)],it.a);
+  const [lab,body]=splitQ(it.q),card=document.createElement('div');card.className='bcard';
+  card.innerHTML=(lab?`<small>${lab}</small>`:'')+`<b>${esc(body)}</b>`;$('#belt').appendChild(card);
+  if(body.length>14)card.querySelector('b').style.fontSize='13px';
+  lane.cw=card.offsetWidth;card.style.transform='translate3d(8px,0,0)';
+  const c={idx,it,el:card,x:8,live:true,first:true,held:false,sel:false};lane.cards.push(c);lane.since=0;lane.lastF=it.f;
+  window.__ans=it.a;dragify(c)}
 function dragify(c){
   const el=c.el,belt=$('#belt');let rects=[],hov=-1,sx=0,sy=0,ox=0,oy=0,moved=false;
   const binAt=(x,y)=>rects.findIndex(r=>x>=r.left-6&&x<=r.right+6&&y>=r.top-40&&y<=r.bottom+20);
@@ -520,38 +530,44 @@ function dragify(c){
     rects=[...$('#bins').querySelectorAll('.bin')].map(b=>b.getBoundingClientRect())});
   el.addEventListener('pointermove',e=>{if(!c.held||!c.live)return;
     if(!moved&&Math.hypot(e.clientX-sx,e.clientY-sy)<8)return;
-    if(!moved){moved=true;el.classList.add('held');el.classList.remove('sel');c.sel=false;const h=$('#hint');if(h)h.style.opacity=0}
+    if(!moved){moved=true;el.classList.add('held');lane.cards.forEach(x=>{if(x.sel){x.sel=false;x.el.classList.remove('sel')}});const h=$('#hint');if(h)h.style.opacity=0}
     const br=belt.getBoundingClientRect();el.style.transform=`translate3d(${e.clientX-br.left-ox}px,${e.clientY-br.top-oy-56}px,0) rotate(-6deg) scale(.9)`;
     const i=binAt(e.clientX,e.clientY);if(i!==hov){$('#bins').querySelectorAll('.bin').forEach((b,j)=>b.classList.toggle('hov',j===i));hov=i}});
-  const up=e=>{if(!c.held)return;c.held=false;$('#bins').querySelectorAll('.bin').forEach(b=>b.classList.remove('hov'));
+  const up=()=>{if(!c.held)return;c.held=false;$('#bins').querySelectorAll('.bin').forEach(b=>b.classList.remove('hov'));
     if(!c.live)return;
-    if(!moved){c.sel=!c.sel;el.classList.toggle('sel',c.sel);sfx.tap();return}
+    if(!moved){const was=c.sel;lane.cards.forEach(x=>{x.sel=false;x.el.classList.remove('sel')});c.sel=!was;el.classList.toggle('sel',c.sel);sfx.tap();return}
     const i=hov;hov=-1;el.classList.remove('held');
     if(i>=0)judgeSort(c,i);else{el.style.transition='transform .2s';el.style.transform=`translate3d(${c.x}px,0,0)`;setTimeout(()=>{el.style.transition=''},220)}};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
 function judgeSort(c,i){
-  if(!c.live)return;c.live=false;
+  if(!c.live)return;c.live=false;c.sel=false;
   const bins=[...$('#bins').querySelectorAll('.bin')],ok=lane.ans[i]===c.it.a,f=c.it.f,b=bins[i];
-  track('sort',{f,ok:ok?1:0,first:c.first?1:0,picked:ok?undefined:lane.ans[i]});
-  const br=$('#belt').getBoundingClientRect(),r=b.getBoundingClientRect();
+  track('sort',{f,ok:ok?1:0,first:c.first?1:0,lvl:lane.lvl,live:lane.cards.filter(x=>x.live).length+1,picked:ok?undefined:lane.ans[i]});
   if(ok){sfx.ok();buzz(12);L.combo++;L.right++;L.sorted++;L.done++;prog();if(!L.sWrong.has(f))L.sFirst.add(f);
-    const gain=10+(L.combo>=3?5:0);L.xp+=gain;
-    b.classList.add('good');
+    lane.lvl=Math.min(10,lane.lvl+1);lane.okN++;drawSpeed();
+    const gain=10+(L.combo>=3?5:0)+Math.floor(lane.lvl/3)*5;L.xp+=gain;
+    b.classList.remove('flip','bad');b.classList.add('good');setTimeout(()=>b.classList.remove('good'),300);
+    const br=$('#belt').getBoundingClientRect(),r=b.getBoundingClientRect();
     c.el.classList.remove('held','sel');c.el.style.transition='transform .28s ease-in,opacity .28s';c.el.style.opacity='0';
     c.el.style.transform=`translate3d(${r.left-br.left+r.width/2-c.el.offsetWidth/2}px,${r.top-br.top+40}px,0) scale(.35)`;
-    $('#mid').innerHTML=`<span class="pop">+${gain}</span>`;
+    const m=$('#mid');const pop=document.createElement('span');pop.className='pop';pop.textContent='+'+gain;pop.style.position='absolute';m.appendChild(pop);setTimeout(()=>pop.remove(),700);
     $('#combo').textContent=L.combo>=2?L.combo+' IN A ROW':'';
-    setTimeout(()=>{c.el.remove();nextCard()},380)}
-  else{sfx.no();buzz([25,40,25]);b.classList.add('bad');const ri=lane.ans.indexOf(c.it.a);if(ri>=0)bins[ri].classList.add('good');wrongSort(c)}}
+    setTimeout(()=>{c.el.remove();lane&&(lane.cards=lane.cards.filter(x=>x!==c))},300);
+    // keep the bins moving: swap the used answer out, and every 3rd sort move the answers around
+    setTimeout(()=>{if(!lane)return;const need=new Set(lane.cards.filter(x=>x.live).map(x=>x.it.a));
+      if(!need.has(lane.ans[i]))setBin(i,decoy());
+      if(lane.okN%3===0&&!lane.cards.some(x=>x.held||x.sel)){const p=shuffle([0,1,2]);if(p.some((v,k)=>v!==k)){const a=p.map(k=>lane.ans[k]);a.forEach((x,k)=>setBin(k,x))}}},320)}
+  else{sfx.no();buzz([25,40,25]);b.classList.add('bad');setTimeout(()=>b.classList.remove('bad'),500);const ri=lane.ans.indexOf(c.it.a);if(ri>=0){bins[ri].classList.add('good');setTimeout(()=>bins[ri].classList.remove('good'),900)}wrongSort(c)}}
 function wrongSort(c){
-  c.live=false;L.combo=0;L.wrong++;L.hearts--;$('#hearts').textContent=Math.max(0,L.hearts);$('#combo').textContent='';
+  c.live=false;c.sel=false;L.combo=0;L.wrong++;L.hearts--;$('#hearts').textContent=Math.max(0,L.hearts);$('#combo').textContent='';
+  lane.lvl=Math.max(0,lane.lvl-2);drawSpeed();
   L.sWrong.add(c.it.f);L.sFirst.delete(c.it.f);
-  const belt=$('#belt'),x=Math.max(8,(belt.clientWidth-34-c.el.offsetWidth)/2);
-  c.el.classList.remove('held','sel');c.el.classList.add('no');c.el.style.transition='transform .25s';c.el.style.transform=`translate3d(${x}px,0,0)`;
+  const belt=$('#belt'),x=Math.max(8,(lane.W-34-c.el.offsetWidth)/2);
+  c.el.classList.remove('held','sel');c.el.classList.add('no');c.el.style.transition='transform .25s';c.el.style.transform=`translate3d(${x}px,112px,0)`;
   c.el.querySelector('b').innerHTML=`${esc(splitQ(c.it.q)[1])}<br><span style="color:var(--gd);font-size:15px">${esc(c.it.a)}</span>`;
   L.q.splice(Math.min(L.q.length,2+Math.floor(Math.random()*2)),0,c.idx);
-  setTimeout(()=>{c.el.remove();nextCard()},1600)}
-function miss(c){track('sort_miss',{f:c.it.f});sfx.no();buzz(30);const bins=[...$('#bins').querySelectorAll('.bin')],ri=lane.ans.indexOf(c.it.a);if(ri>=0)bins[ri].classList.add('good');wrongSort(c)}
+  setTimeout(()=>{c.el.style.transition='opacity .25s';c.el.style.opacity='0';setTimeout(()=>{c.el.remove();lane&&(lane.cards=lane.cards.filter(x=>x!==c))},260)},1500)}
+function miss(c){track('sort_miss',{f:c.it.f,lvl:lane.lvl});sfx.no();buzz(30);const bins=[...$('#bins').querySelectorAll('.bin')],ri=lane.ans.indexOf(c.it.a);if(ri>=0){bins[ri].classList.add('good');setTimeout(()=>bins[ri].classList.remove('good'),900)}wrongSort(c)}
 function afterSort(){
   // right first time in the round: level 1 -> 2
   L.keys.forEach(k=>{U.last[k]=today();if(stg(k)===1&&L.sFirst.has(k)&&!L.sWrong.has(k)){U.stage[k]=2;L.ups.add(k)}});saveU();
