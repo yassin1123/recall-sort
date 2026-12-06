@@ -304,6 +304,14 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 .srcs{display:grid;gap:6px;margin:14px 0 20px;background:var(--env);border:3px solid var(--ink);border-radius:14px;padding:12px}
 .srcs b{font-size:14px}.srcs a{font-size:14px;font-weight:900;color:var(--blue)}
 
+.path4{display:flex;justify-content:center;align-items:stretch;gap:4px;margin:4px 0 0}
+.path4 div{flex:1;max-width:84px;border:2px solid var(--ink);border-radius:12px;background:var(--env);padding:6px 2px;text-align:center}
+.path4 b{display:block;font-family:var(--df);font-weight:400;font-size:17px;line-height:1}
+.path4 small{display:block;font-size:10px;font-weight:900;color:var(--soft);margin-top:2px;line-height:1.1}
+.path4 div.c{background:var(--gold);box-shadow:0 3px 0 var(--ink)}.path4 div.p{background:#bfe8da}
+.path4 i{align-self:center;font-style:normal;font-weight:900;color:var(--soft)}
+.how{font-size:14px;color:var(--soft);font-weight:800;text-align:center;margin:8px 4px 0;line-height:1.3}
+.sci2{font-size:12px;color:var(--soft);font-weight:800;text-align:center;margin:10px 6px 0;line-height:1.3}
 .lad{display:flex;align-items:center;gap:6px;margin-top:6px}
 .lad span{width:26px;height:26px;border-radius:50%;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;background:var(--env)}
 .lad span.p{background:var(--teal);color:var(--env)}.lad span.c{background:var(--gold)}
@@ -370,6 +378,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 <div class="ov" id="check"><div class="wrap onbw" id="checkw"></div></div>
 <div class="ov" id="learn"><div class="wrap">
   <h2 class="disp lh">New today</h2>
+  <div id="learnpath"></div>
   <div id="learnbody"></div>
   <button class="cta" id="learngo">Got it</button>
 </div></div>
@@ -715,7 +724,7 @@ function start(d,n,o){
   else{const ex=[];bins=[];for(let k=0;k<deck.bins;k++){const a=newAnswer(ex);ex.push(a);bins.push({a,col:BINCOL[k],age:now+k})}}
   renderBins();
   $('#lvlname').textContent=sess?sess.title:(mode==='level'?'Recap '+level:'Endless');
-  $('#deckname').textContent=deck.name;$('#bestlbl').textContent='score';
+  $('#deckname').textContent=sess?'Level 1 · Sort':deck.name;$('#bestlbl').textContent='score';
   ['home','levels','result','list','why','onb','learn','check','path','me'].forEach(id=>{const e=$('#'+id);e&&e.classList.remove('on')});$('#tb').classList.remove('on');
   running=true;hud();lastT=performance.now();requestAnimationFrame(loop);
   setTimeout(()=>{if(!running)return;if(sess&&sess.first)toast('Drag to match');else if(C.rush)toast('Rush! Gold post slows time');else if(dockN===3&&level===11)toast('Smaller tray now');},250);
@@ -829,7 +838,7 @@ function runSession(extra){
   const first=!U.sessions;
   const go=()=>{track('session_start',{day:(U.sessions||0)+1,fresh:p.fresh.length,due:p.due.length,extra:extra?1:0});p.fresh.forEach(k=>{U.intro=U.intro||{};U.intro[k]=today()});U.stage=U.stage||{};U.cur={keys:[...p.due,...p.fresh],start:Object.fromEntries([...p.due,...p.fresh].map(k=>[k,stg(k)]))};saveU();
     start(DECKS[0],(U.sessions||0)+1,{pool:new Set(items),goal:first?8:Math.max(8,Math.min(16,items.length+4)),sess:{first,title:extra?'Bonus round':'Day '+((U.sessions||0)+1)}})};
-  if(p.fresh.length){const lb=$('#learnbody');lb.innerHTML='';p.fresh.forEach((k,j)=>{const c=document.createElement('div');c.className='lcard';c.style.animationDelay=(j*.08)+'s';c.innerHTML=`<small>${esc(OFF[k][0])} · ${esc(OFF[k][1])}</small><b>${esc(OFF[k][2])}</b>`;lb.appendChild(c)});$('#learngo').onclick=go;showOv('learn')}
+  if(p.fresh.length){const lb=$('#learnbody');lb.innerHTML='';p.fresh.forEach((k,j)=>{const c=document.createElement('div');c.className='lcard';c.style.animationDelay=(j*.08)+'s';c.innerHTML=`<small>${esc(OFF[k][0])} · ${esc(OFF[k][1])}</small><b>${esc(OFF[k][2])}</b>`;lb.appendChild(c)});$('#learnpath').innerHTML=path4(1)+`<p class="how" style="margin-bottom:12px">Level 1 today: just match them. Easy on purpose. Get one right first time and it levels up straight after.</p>`;$('#learngo').onclick=go;showOv('learn')}
   else go()}
 
 
@@ -865,6 +874,8 @@ function chartHtml(){const c=(U.checks||[]).slice(-6);if(!c.length)return'';
 
 /* ---------- the ladder: recognise -> spot -> recall -> use ---------- */
 const STEPS=['','Sort','Spot','Build','Use','Locked 🔒'];
+const STEPHOW=['','match it','pick it from fakes','write it from pieces','use it on a question'];
+function path4(cur){return `<div class="path4">${[1,2,3,4].map(n=>`${n>1?'<i>›</i>':''}<div class="${n<cur?'p':n===cur?'c':''}"><b>${STEPS[n]}</b><small>${STEPHOW[n]}</small></div>`).join('')}</div>`}
 function lures(a,k){const out=new Set(),add=x=>{if(x&&x!==a)out.add(x)};
   add(a.startsWith('−')?a.slice(1):'−'+a);add(a.replace(/sin|cos/,m=>m==='sin'?'cos':'sin'));
   add(a.replace(' + ',' − '));add(a.replace(' − ',' + '));add(a.replace('(1/k)','k'));add(a.replace(/^k ?/,''));add(a.replace('keᵏˣ','eᵏˣ'));
@@ -882,17 +893,17 @@ function runLadder(stars){
   const t=today();U.stage=U.stage||{};U.last=U.last||{};U.st4=U.st4||{};
   const cur=U.cur||{keys:[],start:{}},ups=[];
   cur.keys.forEach(k=>{U.last[k]=t;if(stg(k)===1&&sFirst.has(k)&&!sWrong.has(k)){U.stage[k]=2;ups.push(k)}});
-  const cards=cur.keys.filter(k=>(cur.start[k]||1)>=2&&(cur.start[k]||1)<5).slice(0,6);
+  const first=!U.sessions;const cards=(first?cur.keys.filter(k=>stg(k)===2):cur.keys.filter(k=>(cur.start[k]||1)>=2&&(cur.start[k]||1)<5)).slice(0,6);
   saveU();let i=0;const w=$('#checkw');
   const step=()=>{if(i>=cards.length)return summary();
     const k=cards[i],st=stg(k),idx=stepItem(k,st),it=DECKS[0].items[idx];
     const dots=`<div class="onb-top"><div class="dots">${cards.map((_,j)=>`<i class="${j<i?'on':''}"></i>`).join('')}</div></div>`;
     const head=`<div class="lad">${[1,2,3,4].map(n=>`<span class="${n<st?'p':n===st?'c':''}">${n}</span>`).join('')}<b>${STEPS[st]}</b></div><h2 class="oq cq">${esc(it.q)}</h2>`;
     const result=(ok)=>{const was=stg(k);
-      if(ok){if(was===4){if(U.st4[k]&&U.st4[k]!==t){U.stage[k]=5;ups.push(k)}else U.st4[k]=U.st4[k]||t}else{U.stage[k]=was+1;ups.push(k);if(was+1===4)U.st4[k]=t}}
-      else U.stage[k]=Math.max(1,was-1);saveU();track('ladder',{f:k,step:STEPS[was],ok:ok?1:0});
+      if(ok&&first&&was===2){U.stage[k]=3;ups.push(k)}else if(ok){if(was===4){if(U.st4[k]&&U.st4[k]!==t){U.stage[k]=5;ups.push(k)}else U.st4[k]=U.st4[k]||t}else{U.stage[k]=was+1;ups.push(k);if(was+1===4)U.st4[k]=t}}
+      else if(!ok)U.stage[k]=Math.max(1,was-1);saveU();track('ladder',{f:k,step:STEPS[was],ok:ok?1:0});
       const fb=document.createElement('div');fb.className='lfb '+(ok?'ok':'no');
-      fb.innerHTML=ok?(stg(k)>=5?'🔒 Locked!':was===4?'✓ Again tomorrow to lock it':`✓ Level up: ${STEPS[stg(k)]}`):`✗ It's <b>${esc(it.a)}</b>`;
+      fb.innerHTML=ok&&first?'✓ Level up: Build (tomorrow)':ok?(stg(k)>=5?'🔒 Locked!':was===4?'✓ Again tomorrow to lock it':`✓ Level up: ${STEPS[stg(k)]}`):`✗ It's <b>${esc(it.a)}</b>`;
       const nx=document.createElement('button');nx.className='cta';nx.textContent='Next';nx.onclick=()=>{i++;step()};
       w.querySelector('.lbody').append(fb,nx);ok?(tone(660,.1,'triangle',.1),tone(990,.15,'triangle',.08,.08)):tone(150,.15,'square',.06)};
     if(st===2){const opts=[it.a,...lures(it.a,k)].sort(()=>Math.random()-.5);
@@ -912,7 +923,8 @@ function runLadder(stars){
     const uniq=[...new Set(ups)];trackReg({sessions:U.sessions});track('day_done',{day:U.sessions,levels:uniq.length,stars});
     w.innerHTML=`<div class="splash"><div class="kick">Day done</div><div class="bigstars">${[1,2,3].map(n=>starSvg(n<=stars,'in')).join('')}</div>
       <h1>${uniq.length?'+'+uniq.length+' level'+(uniq.length>1?'s':''):'Practice banked'}</h1>
-      <div class="ups">${uniq.slice(0,6).map(k=>`<div class="up"><span>${esc(OFF[k][1])}</span><b>${STEPS[Math.min(5,stg(k))]}</b></div>`).join('')}</div></div>
+      <div class="ups">${uniq.slice(0,6).map(k=>`<div class="up"><span>${esc(OFF[k][1])}</span><b>${STEPS[Math.min(5,stg(k))]}</b></div>`).join('')}</div>
+      ${U.sessions===1?path4(3)+`<p class="how"><b>Come back tomorrow for Level 3.</b> The gap is the point: recalling something just as you start to forget it is what moves it into long-term memory.</p><p class="sci2">Spaced retrieval practice beats re-reading in study after study (Roediger &amp; Karpicke, 2006; Cepeda et al., 2006).</p>`:`<p class="how">Day ${U.sessions} done. See you tomorrow, 2 minutes.</p>`}</div>
       <div class="rate" id="rate"><small>How was that?</small><div>${[['easy','😴 Too easy'],['ok','👌 Just right'],['hard','😵 Too hard']].map(([v,l])=>`<button data-r="${v}">${l}</button>`).join('')}</div></div>
       <button class="cta" id="sdone">Done</button><button class="ghost" id="sx">Extra round</button>`;
     w.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{track('rate',{v:b.dataset.r,day:U.sessions});$('#rate').innerHTML='<small>Thanks! That tunes the difficulty 🙏</small>'});
@@ -928,7 +940,8 @@ function onb(step){
   const opts=(list,key,next)=>`<div class="opts2">${list.map(([v,sub])=>`<button class="opt" data-k="${key}" data-v="${esc(v)}" data-n="${next}"><span>${esc(v)}${sub?`<small>${esc(sub)}</small>`:''}</span><span>›</span></button>`).join('')}</div>`;
   if(step===0){window.__ot=window.__ot||Date.now();track('onb_start');
     w.innerHTML=`<div class="splash"><div class="logo"><div class="disp">RECALL<span>SORT</span></div></div>
-    <h1>Every A-level Maths formula. Locked in.</h1><div class="badges"><span class="sci">🧪 Science-backed</span><span>2 min a day</span><span>Free</span></div></div>
+    <h1>Every A-level Maths formula. Locked in.</h1><div class="badges"><span class="sci">🧪 Science-backed</span><span>2 min a day</span><span>Free</span></div>
+    ${path4(0)}<p class="how">Each formula climbs 4 levels over a few days, until you can write it from memory. Spaced out on purpose, because that's what makes it stick.</p></div>
     <button class="cta" data-n="1">Start<small>No sign-up · 2 taps to play</small></button><p class="proto">No account, no names. Anonymous usage stats help me improve it.</p>`}
   if(step===1)w.innerHTML=top(1)+`<h2 class="oq">Your exam board?</h2>`+opts(BOARDS,'board',2);
   if(step===2)w.innerHTML=top(2)+`<h2 class="oq">Your year?</h2>`+opts([['Year 12','Exams in summer '+(new Date().getFullYear()+(new Date().getMonth()>7?2:1))],['Year 13','Exams this summer'],['Resitting','Exams this summer']],'year',3);
