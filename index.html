@@ -46,8 +46,10 @@ header{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:1
   <style>
   #stage{position:relative;flex:1;display:flex;flex-direction:column;gap:10px;overflow:hidden}
   #belt{height:118px;flex:none;border-radius:16px;background:#3b302a;position:relative;overflow:hidden;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink),inset 0 8px 12px rgba(0,0,0,.4)}
-  .tread{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 3px,transparent 3px 38px)}
-  .rollers{position:absolute;left:0;right:0;bottom:2px;height:10px;background:radial-gradient(circle at 9px 5px,#8a7767 3px,#5a4a3e 4px,transparent 5px) 0 0/19px 10px}
+  .tread{position:absolute;top:0;bottom:0;left:-38px;right:-38px;will-change:transform;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 3px,transparent 3px 38px)}
+  .rollers{position:absolute;left:-19px;right:-19px;bottom:2px;will-change:transform;height:10px;background:radial-gradient(circle at 9px 5px,#8a7767 3px,#5a4a3e 4px,transparent 5px) 0 0/19px 10px}
+.run .tread{animation:trd var(--td,2s) linear infinite}.run .rollers{animation:rld var(--td,2s) linear infinite}
+  @keyframes trd{to{transform:translateX(38px)}}@keyframes rld{to{transform:translateX(19px)}}
   .chute{position:absolute;right:-3px;top:-3px;bottom:-3px;width:26px;background:var(--red) repeating-linear-gradient(180deg,transparent 0 10px,rgba(0,0,0,.25) 10px 20px);border-left:3px solid var(--ink)}
   .traylbl{display:flex;justify-content:space-between;font-size:12px;font-weight:900;color:var(--soft);margin:-2px 4px -4px}
   #dock{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:6px;border-radius:14px;background:var(--kraft);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);transition:background .2s}
@@ -87,6 +89,7 @@ header{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:1
   .card.gold{background:repeating-linear-gradient(135deg,var(--gold) 0 9px,#fff3c4 9px 14px)}
   .card.gold .env{background:#fff3c4}
   .card.gold .stamp{background:var(--gold);width:auto;height:auto;font-size:10px;padding:0 3px;color:var(--ink);outline:0;border:2px solid var(--ink);border-radius:3px;top:4px;right:4px}
+  .card{will-change:transform}
   .card.ease{transition:transform .25s cubic-bezier(.3,1.35,.5,1),opacity .25s}
   .card.lift{z-index:6;box-shadow:0 10px 0 rgba(43,29,20,.35)}
   .card.sel{animation:wig .5s infinite}
@@ -550,12 +553,14 @@ function mastered(d){return offKeys(true).filter(k=>offState(d,k)===2).length}
 function tone(f,d,type,v,when){try{if(!ac)return;const t=ac.currentTime+(when||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 
+let GC=null;const geomC=()=>GC||(GC=geom());
+window.addEventListener('resize',()=>{GC=null;const g=geomC();cards.forEach(c=>{c.el.style.width=g.CW+'px';if(c.state==='dock')placeDock(c,g)})});
 function geom(){
   const r=stage.getBoundingClientRect(),w=r.width,CW=Math.round(Math.min(156,w*.37)),CH=78;
   return{r,w,CW,CH,by:belt.offsetTop+(belt.offsetHeight-CH)/2-2,bw:belt.offsetLeft+belt.offsetWidth-26,
     slots:[...dockEl.children].map(s=>({x:s.offsetLeft,y:s.offsetTop,w:s.offsetWidth,h:s.offsetHeight}))};
 }
-function setPos(c,x,y,s,rot){c.x=x;c.y=y;c.el.style.transform=`translate(${x}px,${y}px) scale(${s||1}) rotate(${rot||0}deg)`}
+function setPos(c,x,y,s,rot){c.x=x;c.y=y;c.el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s||1}) rotate(${rot||0}deg)`}
 function weight(i){let w=[3,2,1.2,.6,.3,.15][Math.min(srs[i]||0,5)];if(hot.has(i))w*=4;return w}
 function pick(arr,wf){let t=0;const ws=arr.map(x=>{const w=wf(x);t+=w;return w});let r=Math.random()*t;for(let k=0;k<arr.length;k++){r-=ws[k];if(r<=0)return arr[k]}return arr[arr.length-1]}
 /* each formula gets an equal share, however many card versions it has */
@@ -697,21 +702,22 @@ function shuffleBins(){
 }
 function rampOf(){return mode==='level'?Math.min(1,correctN/C.goal):Math.min(1,correctN/40)}
 
+let tdNow=0;
 function loop(t){
-  if(!running)return;
+  if(!running){belt.classList.remove('run');return}
   const dt=Math.min(.05,(t-lastT)/1000);lastT=t;
-  const g=geom(),ramp=rampOf();
+  const g=geomC(),ramp=rampOf();
   const cross=sess?10.5/spd:(mode==='level'?C.cross0-.6*ramp:7-3.4*ramp);
   let v=(g.w+g.CW)/cross;
   if(slowT>0){slowT-=dt;v*=.45;if(slowT<=0)$('#slowfx').classList.remove('on')}
-  treadX=(treadX+v*dt)%38;tread.style.backgroundPosition=treadX+'px 0';rollers.style.backgroundPosition=(treadX*.5)+'px 0';
+  {const td=38/v;if(!tdNow||Math.abs(td-tdNow)/tdNow>.08){tdNow=td;belt.style.setProperty('--td',td.toFixed(2)+'s')}belt.classList.add('run')}
   spawnT-=dt*(slowT>0?.45:1);if(spawnT<=0){spawn(g);spawnT=sess?3.2/spd:(mode==='level'?C.spawn0-.3*ramp:2.4-1.3*ramp)}
   for(const c of cards){
     if(!running)break;
     if(c.state==='belt'){
-      c.el.style.width=g.CW+'px';setPos(c,c.x+v*dt,g.by,1,c.rot);
+      setPos(c,c.x+v*dt,g.by,1,c.rot);
       if(c.x>g.bw-g.CW*.5){track('sort_miss',{f:deck.items[c.idx].f});hot.add(c.idx);combo=0;spd=Math.max(.8,spd-.2);mistakes++;toDock(c)}
-    }else if(c.state==='dock')placeDock(c,g);
+    }
   }
   if(running)requestAnimationFrame(loop);
 }
@@ -720,7 +726,7 @@ function start(d,n,o){
   store.set('rs2_cur',d.id);lastArgs=[d,n,o];pool=o&&o.pool||null;sess=o&&o.sess||null;
   if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
   try{ac&&ac.resume()}catch(e){}
-  window.__gt=Date.now();
+  window.__gt=Date.now();GC=null;tdNow=0;
   deck=d;mode=n?'level':'endless';level=n||0;C=cfg(level,!n);if(o&&o.goal)C.goal=o.goal;spd=1;sFirst=new Set();sWrong=new Set();
   srs=store.get('rs_srs_'+deck.id,{});best=store.get('rs_best_'+deck.id,0);
   cards.forEach(c=>c.el.remove());cards=[];fx.innerHTML='';
@@ -804,6 +810,7 @@ function openLevels(d){
 }
 function showOv(id){if(window.__ov!==id){window.__ov=id;track('screen',{name:id})}['home','levels','result','list','why','onb','learn','check','path','me'].forEach(x=>{const e=$('#'+x);if(e)e.classList.toggle('on',x===id)});const e=$('#'+id);if(e)e.scrollTop=0;
   const tb=$('#tb');tb.classList.toggle('on',['home','path','me'].includes(id));tb.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.t===id))}
+if(/[?&]new\b/.test(location.search)){['rs3_user','rs_srs_mustknow','rs_dd_mustknow','rs_ls_mustknow','rs2_streak','rs2_prog_mustknow'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});try{history.replaceState(null,'',location.pathname+location.search.replace(/([?&])new\b&?/,'$1').replace(/[?&]$/,''))}catch(e){}}
 let U=store.get('rs3_user',null);const saveU=()=>store.set('rs3_user',U);
 const BOARDS=[['AQA',''],['Edexcel','Pearson'],['OCR A',''],['OCR B','MEI'],['Eduqas',''],['WJEC','Wales'],['CCEA','Northern Ireland']];
 const ENG=b=>!['WJEC','CCEA'].includes(b);
