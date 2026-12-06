@@ -489,8 +489,8 @@ const OFF={
 };
 const I=(f,q,a)=>({f,q,a});
 const ITEMS=[
- I('Q1','Quadratic: x','(−b ± √(b² − 4ac)) / 2a'),
- I('L1','Line eqn','y − y₁ = m(x − x₁)'),I('L2','Perpendicular gradients','m₁m₂ = −1'),
+ I('Q1','ax² + bx + c = 0, x =','(−b ± √(b² − 4ac)) / 2a'),
+ I('L1','Line through (x₁, y₁)','y − y₁ = m(x − x₁)'),I('L2','Perpendicular lines','m₁m₂ = −1'),
  I('S1','Arithmetic nth term','a + (n − 1)d'),I('S2','Geometric nth term','arⁿ⁻¹'),
  I('M1','Arc length','rθ'),I('M2','Sector area','½r²θ'),
  I('T1','sin²A + cos²A','1'),I('T1','1 − sin²A','cos²A'),I('T2','1 + tan²A','sec²A'),I('T2','sec²A − 1','tan²A'),I('T3','1 + cot²A','cosec²A'),
@@ -586,7 +586,8 @@ function spawn(g){
   let cand=deck.items.map((it,i)=>i).filter(i=>ba.includes(deck.items[i].a)&&(!pool||pool.has(i)));
   if(!cand.length)return;
   const live=new Set(cards.filter(c=>c.state!=='fly').map(c=>c.idx));
-  const fresh=cand.filter(i=>!live.has(i)&&i!==lastItem);
+  const lastF=lastItem>=0?deck.items[lastItem].f:null;
+  let fresh=cand.filter(i=>!live.has(i)&&i!==lastItem&&deck.items[i].f!==lastF);if(!fresh.length)fresh=cand.filter(i=>!live.has(i)&&i!==lastItem);
   if(fresh.length)cand=fresh;else{if(!deck.fixed&&onBelt>=1)return;if(cand.length>1)cand=cand.filter(i=>i!==lastItem)}
   const idx=pick(cand,i=>weight(i)*kshare(i));lastItem=idx;
   const it=deck.items[idx],gold=Math.random()<C.gold;
@@ -666,7 +667,7 @@ function judge(c,k){
     else if(combo%4===0&&combo<=12)toast('Combo x'+m+'!');
     else if(combo===20)toast('Unstoppable!');
     if(mode==='level'&&correctN>=C.goal){store.set('rs_srs_'+deck.id,srs);hud();win();return}
-    swapBins();
+    swapBins();shuffleBins();
   }else{
     track('sort',{f:deck.items[c.idx].f,ok:0,first:c.revealed?0:1,picked:bins[k].a});
     combo=0;spd=Math.max(.8,spd-.2);mistakes++;if(!c.revealed)firstWrong++;sWrong.add(deck.items[c.idx].f);
@@ -679,7 +680,7 @@ function judge(c,k){
   store.set('rs_srs_'+deck.id,srs);if(running)hud();
 }
 function swapBins(){
-  if(deck.fixed||sinceSwap<3)return;
+  if(deck.fixed||sinceSwap<1)return;
   const live=new Set(cards.filter(c=>c.state!=='fly').map(c=>c.a));
   const free=bins.map((b,k)=>k).filter(k=>!live.has(bins[k].a));
   if(!free.length)return;
@@ -687,6 +688,12 @@ function swapBins(){
   const na=newAnswer(bins.map(b=>b.a));if(na==null)return;bins[k].a=na;bins[k].age=performance.now();
   const el=bins[k].el;el.querySelector('.tag').textContent=bins[k].a;fitTag(el.querySelector('.tag'));
   el.classList.remove('swap');void el.offsetWidth;el.classList.add('swap');sinceSwap=0;
+}
+function shuffleBins(){
+  if(deck.fixed||bins.length<2)return;
+  const as=bins.map(b=>b.a);let p,tries=0;
+  do{p=[...as].sort(()=>Math.random()-.5);tries++}while(tries<20&&p.some((a,i)=>a===as[i]));
+  bins.forEach((b,k)=>{if(b.a===p[k])return;b.a=p[k];const t=b.el.querySelector('.tag');t.textContent=b.a;fitTag(t);b.el.classList.remove('swap');void b.el.offsetWidth;b.el.classList.add('swap')});
 }
 function rampOf(){return mode==='level'?Math.min(1,correctN/C.goal):Math.min(1,correctN/40)}
 
