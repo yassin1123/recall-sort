@@ -98,7 +98,25 @@ h1.q{margin:4px 0 0;font-size:24px;font-weight:900;color:var(--ink2)}
 .bin.good .pl{background:var(--gl);color:var(--gd)}
 .bin.bad{animation:shake .35s}.bin.bad .pl{background:var(--rl);color:var(--rd)}
 .spd{display:flex;align-items:center;gap:3px}.spd small{font-size:11px;font-weight:900;color:var(--mute);letter-spacing:.5px;margin-right:4px}.spd i{width:12px;height:8px;border-radius:3px;background:var(--line)}.spd i.on{background:var(--o)}
-.hint{font-size:15px;font-weight:900;color:var(--mute);transition:opacity .3s}
+.chute{position:absolute;border:2px dashed #ffb8b8;border-radius:14px;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;pointer-events:none;background:repeating-linear-gradient(135deg,rgba(255,75,75,.04) 0 10px,transparent 10px 20px)}
+.chute i{width:60%;height:3px;border-radius:2px;background:#ffd6d6}
+.bcard em{display:block;font-style:normal;font-size:12px;font-weight:900;color:var(--gd);max-height:0;overflow:hidden;transition:max-height .2s}
+.bcard em.on{max-height:40px;margin-top:2px}
+.bcard.stuck{border-color:var(--r);box-shadow:0 4px 0 var(--rd);background:#fff5f5}
+.belt.jam .tr{animation-play-state:paused}
+.danger .chute{border-color:var(--r);animation:alarm .45s ease-in-out infinite alternate}
+.danger .belt .end{animation:alarm .45s ease-in-out infinite alternate}
+@keyframes alarm{to{filter:brightness(1.35);transform:scale(1.02)}}
+.jamtxt{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:46px;font-weight:900;color:var(--r);text-shadow:0 4px 0 #fff,0 6px 0 var(--rd);animation:jampop .5s cubic-bezier(.3,1.6,.5,1);z-index:70;pointer-events:none}
+@keyframes jampop{from{transform:scale(.2) rotate(-20deg);opacity:0}to{transform:scale(1) rotate(-6deg);opacity:1}}
+#lesson.shake{animation:scrshake .45s}
+@keyframes scrshake{20%{transform:translate(-8px,4px)}40%{transform:translate(7px,-5px)}60%{transform:translate(-5px,3px)}80%{transform:translate(4px,-2px)}}
+.pop small{display:block;font-size:14px;color:var(--gd);text-align:center}
+.stucklist{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow:auto}
+.stucklist div{display:flex;justify-content:space-between;gap:10px;background:#fff;border-radius:12px;padding:8px 12px;font-size:15px;color:var(--ink)}
+.stucklist b{color:var(--gd);text-align:right}
+#ex{position:relative}
+.hint{font-size:15px;font-weight:900;color:var(--mute);transition:opacity .3s;text-align:center;line-height:1.35;padding-right:36%}
 .mid{flex:1;display:flex;align-items:center;justify-content:center;position:relative}
 .pop{font-size:30px;font-weight:900;color:var(--g);animation:pop .7s forwards}
 @keyframes pop{0%{transform:scale(.5) rotate(-6deg);opacity:0}30%{transform:scale(1.15) rotate(-6deg);opacity:1}100%{transform:translateY(-30px) rotate(-6deg);opacity:0}}
@@ -475,99 +493,132 @@ function exIntro(k){
     <div style="flex:1"></div><button class="btn" id="go">Continue</button></div>`;
   $('#go').onclick=()=>{sfx.tap();L.done++;prog();next()}}
 
-/* level 1: a stream of cards on the belt; drag each into the right bin. Speed follows the player. */
+/* level 1: a continuous belt. Cards keep coming whether or not you've sorted the last one.
+   Missed or wrong cards drop into the jam pile under the belt's end; drag them out to clear them.
+   When the pile reaches the belt, it jams and the round is lost. Speed follows the player. */
 let lane=null;
 const BINC=[['#ce82ff','#a568cc'],['#1cb0f6','#1899d6'],['#ff9600','#e08500']];
 function stopLane(){if(lane){lane.run=false;lane=null}}
 function decoy(){const have=new Set(lane.ans);
   const pool=[...shuffle(L.keys.flatMap(keyItems)).map(i=>ITEMS[i].a),...shuffle(ITEMS).map(it=>it.a)];
   return pool.find(a=>!have.has(a)&&!isNum(a))||'x'}
-function speed(){const v=lane.lvl;return{secs:Math.max(3.2,(L.first?10:9)-v*.6),gap:Math.max(.75,(L.first?3.4:3)-v*.24),max:Math.min(4,1+Math.floor(v/2))}}
+function speed(){const v=lane.lvl;return{secs:Math.max(3.4,(L.first?10:9)-v*.55),gap:Math.max(.9,(L.first?2.9:2.5)-v*.17),max:v<2?2:v<6?3:4}}
 function exSort(){
+  if(!L.q0)L.q0=[...L.q];
   $('#ex').innerHTML=`<div class="srow"><span class="tag" style="color:var(--p)">LEVEL 1 · SORT</span><span class="spd" id="spd" aria-label="Speed"></span></div>
-    <div class="belt" id="belt"><div class="clip"><div class="tr"></div><div class="end"></div></div></div>
-    <div class="mid" id="mid">${(U.sessions||0)===0?'<div class="hint" id="hint">Drag each card into the right bin</div>':''}<span class="tag" id="combo" style="color:var(--o);position:absolute;top:10px;right:0"></span></div>
+    <div class="belt" id="belt"><div class="clip"><div class="tr"></div><div class="end"></div></div><div class="chute" id="chute"></div></div>
+    <div class="mid" id="mid">${(U.sessions||0)===0?'<div class="hint" id="hint">Drag each card into the right bin.<br>Misses pile up. Don\'t let it jam.</div>':''}<span class="tag" id="combo" style="color:var(--o);position:absolute;top:8px;left:0"></span></div>
     <div class="bins" id="bins">${BINC.map((c,i)=>`<button class="bin" data-i="${i}" style="background:${c[0]};box-shadow:0 8px 0 ${c[1]},inset 0 -22px 0 rgba(0,0,0,.10)"><span class="pl"></span></button>`).join('')}</div>`;
-  lane={run:true,cards:[],ans:['','',''],lvl:L.first?0:2,since:99,lastF:null,W:$('#belt').clientWidth,cw:0,okN:0};
-  const f=ITEMS[L.q[0]];lane.ans=[f.a,'',''];lane.ans[1]=decoy();lane.ans[2]=decoy();lane.ans=shuffle(lane.ans);lane.ans.forEach((a,i)=>setBin(i,a));
-  $('#bins').querySelectorAll('.bin').forEach(b=>b.onclick=()=>{const c=lane&&lane.cards.find(x=>x.live&&x.sel);if(c)judgeSort(c,+b.dataset.i)});
+  const belt=$('#belt'),W=belt.clientWidth,bh=belt.offsetHeight,cw=Math.round(Math.min(118,W*.33)),ch=72;
+  const bottom=$('#bins').getBoundingClientRect().top-belt.getBoundingClientRect().top-14;
+  const cap=Math.max(2,Math.min(4,Math.floor((bottom-bh-8)/(ch+6))));
+  lane={run:true,cards:[],pile:[],ans:['','',''],lvl:L.first?0:2,since:99,lastF:null,W,bh,cw,ch,bottom,cap,okN:0};
+  const chute=$('#chute');chute.style.cssText=`left:${W-cw-4}px;top:${bottom-cap*(ch+6)}px;width:${cw}px;height:${cap*(ch+6)}px`;
+  chute.innerHTML=Array.from({length:cap},()=>'<i></i>').join('');
+  const f=ITEMS[L.q[0]];lane.ans=shuffle([f.a,decoy(),'']);lane.ans[lane.ans.indexOf('')]=decoy();lane.ans.forEach((a,i)=>setBin(i,a));
+  $('#bins').querySelectorAll('.bin').forEach(b=>b.onclick=()=>{const c=lane&&lane.cards.find(x=>x.st!=='gone'&&x.sel);if(c)judgeSort(c,+b.dataset.i)});
   drawSpeed();
   let last=performance.now();
   const loop=t=>{if(!lane||!lane.run)return;const dt=Math.min(.05,(t-last)/1000);last=t;tick(dt);if(lane&&lane.run)requestAnimationFrame(loop)};
   requestAnimationFrame(loop)}
 function drawSpeed(){const n=Math.min(5,1+Math.floor(lane.lvl/2));$('#spd').innerHTML=`<small>SPEED</small>${[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}`}
 function setBin(i,a){lane.ans[i]=a;const b=$('#bins').querySelectorAll('.bin')[i],pl=b.querySelector('.pl');pl.textContent=a;pl.style.fontSize=a.length>14?'14px':a.length>9?'16px':'19px';b.classList.remove('flip','good','bad');void b.offsetWidth;b.classList.add('flip')}
+const slotY=k=>lane.bottom-(k+1)*(lane.ch+6);
+const pileX=()=>lane.W-lane.cw-4;
+function place(c,anim){const x=c.st==='pile'?pileX():c.x,y=c.st==='pile'?slotY(c.slot):0,r=c.st==='pile'?(c.slot%2?2:-2):0;
+  c.el.style.transition=anim?'transform .45s cubic-bezier(.3,1.35,.5,1)':'';c.el.style.transform=`translate3d(${x.toFixed(1)}px,${y}px,0) rotate(${r}deg)`}
 function tick(dt){
-  if(L.hearts<=0){stopLane();return outOfHearts()}
-  const live=lane.cards.filter(c=>c.live);
-  if(L.sorted>=L.n&&!live.length){stopLane();return afterSort()}
+  const onBelt=lane.cards.filter(c=>c.st==='belt').sort((a,b)=>b.x-a.x);
+  if(L.sorted>=L.n&&!onBelt.length&&!lane.cards.some(c=>c.st==='held'||c.st==='fly')){finishSort();return}
   const sp=speed(),end=lane.W-34,v=(end-8)/sp.secs;
-  // move: same speed for all, and a card never runs into the one ahead
-  const onBelt=live.filter(c=>!c.held).sort((a,b)=>b.x-a.x);let ahead=null;
-  for(const c of onBelt){if(!c.sel){let nx=c.x+v*dt;if(ahead)nx=Math.min(nx,ahead.x-lane.cw-10);c.x=Math.max(c.x,nx);c.el.style.transform=`translate3d(${c.x.toFixed(1)}px,0,0)`}
-    if(c.x+lane.cw*.45>=end){miss(c);return}ahead=c}
-  // spawn the next card when there's room
+  let ahead=null;
+  for(const c of onBelt){if(!c.sel){let nx=c.x+v*dt;if(ahead)nx=Math.min(nx,ahead.x-lane.cw-10);c.x=Math.max(c.x,nx);place(c)}
+    if(c.x+lane.cw*.5>=end){miss(c);return}ahead=c}
+  // the belt keeps feeding on its own rhythm
   lane.since+=dt;
   const room=!onBelt.length||Math.min(...onBelt.map(c=>c.x))>lane.cw+14;
-  if(room&&lane.since>=sp.gap&&live.length<sp.max&&L.sorted+live.length<L.n&&L.q.length)spawn()}
+  const inPlay=lane.cards.filter(c=>c.st!=='gone').length;
+  if(room&&lane.since>=sp.gap&&onBelt.length<sp.max&&L.sorted+inPlay<L.n+lane.pile.length&&L.q.length)spawn()}
+function needed(){return new Set(lane.cards.filter(c=>c.st!=='gone').map(c=>c.it.a))}
 function spawn(){
-  const live=lane.cards.filter(c=>c.live),need=new Set(live.map(c=>c.it.a)),free=[0,1,2].filter(i=>!need.has(lane.ans[i]));
+  const need=needed(),free=[0,1,2].filter(i=>!need.has(lane.ans[i]));
   const ok=it=>lane.ans.includes(it.a)||free.length;
   let j=L.q.findIndex(i=>ITEMS[i].f!==lane.lastF&&ok(ITEMS[i]));if(j<0)j=L.q.findIndex(i=>ok(ITEMS[i]));if(j<0)return;
   const idx=L.q.splice(j,1)[0],it=ITEMS[idx];
   if(!lane.ans.includes(it.a))setBin(free[Math.floor(Math.random()*free.length)],it.a);
-  const [lab,body]=splitQ(it.q),card=document.createElement('div');card.className='bcard';
-  card.innerHTML=(lab?`<small>${lab}</small>`:'')+`<b>${esc(body)}</b>`;$('#belt').appendChild(card);
+  const [lab,body]=splitQ(it.q),card=document.createElement('div');card.className='bcard';card.style.width=lane.cw+'px';
+  card.innerHTML=(lab?`<small>${lab}</small>`:'')+`<b>${esc(body)}</b><em></em>`;$('#belt').appendChild(card);
   if(body.length>14)card.querySelector('b').style.fontSize='13px';
-  lane.cw=card.offsetWidth;card.style.transform='translate3d(8px,0,0)';
-  const c={idx,it,el:card,x:8,live:true,first:true,held:false,sel:false};lane.cards.push(c);lane.since=0;lane.lastF=it.f;
+  const c={idx,it,el:card,x:8,st:'belt',first:true,sel:false,slot:-1};lane.cards.push(c);lane.since=0;lane.lastF=it.f;place(c);
   window.__ans=it.a;dragify(c)}
 function dragify(c){
-  const el=c.el,belt=$('#belt');let rects=[],hov=-1,sx=0,sy=0,ox=0,oy=0,moved=false;
+  const el=c.el,belt=$('#belt');let rects=[],hov=-1,sx=0,sy=0,ox=0,oy=0,moved=false,from='belt';
   const binAt=(x,y)=>rects.findIndex(r=>x>=r.left-6&&x<=r.right+6&&y>=r.top-40&&y<=r.bottom+20);
-  el.addEventListener('pointerdown',e=>{if(!c.live)return;e.preventDefault();audio();try{el.setPointerCapture(e.pointerId)}catch(_){}
-    const r=el.getBoundingClientRect();sx=e.clientX;sy=e.clientY;ox=e.clientX-r.left;oy=e.clientY-r.top;moved=false;c.held=true;
+  el.addEventListener('pointerdown',e=>{if(!lane||(c.st!=='belt'&&c.st!=='pile'))return;e.preventDefault();audio();try{el.setPointerCapture(e.pointerId)}catch(_){}
+    const r=el.getBoundingClientRect();sx=e.clientX;sy=e.clientY;ox=e.clientX-r.left;oy=e.clientY-r.top;moved=false;from=c.st;c.down=true;
     rects=[...$('#bins').querySelectorAll('.bin')].map(b=>b.getBoundingClientRect())});
-  el.addEventListener('pointermove',e=>{if(!c.held||!c.live)return;
+  el.addEventListener('pointermove',e=>{if(!c.down||!lane)return;
     if(!moved&&Math.hypot(e.clientX-sx,e.clientY-sy)<8)return;
-    if(!moved){moved=true;el.classList.add('held');lane.cards.forEach(x=>{if(x.sel){x.sel=false;x.el.classList.remove('sel')}});const h=$('#hint');if(h)h.style.opacity=0}
-    const br=belt.getBoundingClientRect();el.style.transform=`translate3d(${e.clientX-br.left-ox}px,${e.clientY-br.top-oy-56}px,0) rotate(-6deg) scale(.9)`;
+    if(!moved){moved=true;c.st='held';el.classList.add('held');lane.cards.forEach(x=>{if(x.sel){x.sel=false;x.el.classList.remove('sel')}});const h=$('#hint');if(h)h.style.opacity=0}
+    const br=belt.getBoundingClientRect();el.style.transition='';el.style.transform=`translate3d(${e.clientX-br.left-ox}px,${e.clientY-br.top-oy-56}px,0) rotate(-6deg) scale(.95)`;
     const i=binAt(e.clientX,e.clientY);if(i!==hov){$('#bins').querySelectorAll('.bin').forEach((b,j)=>b.classList.toggle('hov',j===i));hov=i}});
-  const up=()=>{if(!c.held)return;c.held=false;$('#bins').querySelectorAll('.bin').forEach(b=>b.classList.remove('hov'));
-    if(!c.live)return;
-    if(!moved){const was=c.sel;lane.cards.forEach(x=>{x.sel=false;x.el.classList.remove('sel')});c.sel=!was;el.classList.toggle('sel',c.sel);sfx.tap();return}
-    const i=hov;hov=-1;el.classList.remove('held');
-    if(i>=0)judgeSort(c,i);else{el.style.transition='transform .2s';el.style.transform=`translate3d(${c.x}px,0,0)`;setTimeout(()=>{el.style.transition=''},220)}};
+  const up=()=>{if(!c.down)return;c.down=false;$('#bins').querySelectorAll('.bin').forEach(b=>b.classList.remove('hov'));
+    if(!lane)return;
+    if(!moved){if(c.st!=='belt'&&c.st!=='pile')return;const was=c.sel;lane.cards.forEach(x=>{x.sel=false;x.el.classList.remove('sel')});c.sel=!was;el.classList.toggle('sel',c.sel);sfx.tap();return}
+    const i=hov;hov=-1;el.classList.remove('held');c.st=from;
+    if(i>=0)judgeSort(c,i);else place(c,true)};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
 function judgeSort(c,i){
-  if(!c.live)return;c.live=false;c.sel=false;
+  if(!lane||c.st==='gone'||c.st==='fly')return;
+  const from=c.st;c.sel=false;c.el.classList.remove('sel');
   const bins=[...$('#bins').querySelectorAll('.bin')],ok=lane.ans[i]===c.it.a,f=c.it.f,b=bins[i];
-  track('sort',{f,ok:ok?1:0,first:c.first?1:0,lvl:lane.lvl,live:lane.cards.filter(x=>x.live).length+1,picked:ok?undefined:lane.ans[i]});
-  if(ok){sfx.ok();buzz(12);L.combo++;L.right++;L.sorted++;L.done++;prog();if(!L.sWrong.has(f))L.sFirst.add(f);
+  track('sort',{f,ok:ok?1:0,first:c.first?1:0,from,lvl:lane.lvl,pile:lane.pile.length,picked:ok?undefined:lane.ans[i]});
+  if(ok){sfx.ok();buzz(12);c.st='gone';L.combo++;L.right++;L.sorted++;L.done++;prog();if(!L.sWrong.has(f))L.sFirst.add(f);
     lane.lvl=Math.min(10,lane.lvl+1);lane.okN++;drawSpeed();
-    const gain=10+(L.combo>=3?5:0)+Math.floor(lane.lvl/3)*5;L.xp+=gain;
+    const gain=(from==='pile'?15:10)+(L.combo>=3?5:0)+Math.floor(lane.lvl/3)*5;L.xp+=gain;
     b.classList.remove('flip','bad');b.classList.add('good');setTimeout(()=>b.classList.remove('good'),300);
     const br=$('#belt').getBoundingClientRect(),r=b.getBoundingClientRect();
-    c.el.classList.remove('held','sel');c.el.style.transition='transform .28s ease-in,opacity .28s';c.el.style.opacity='0';
-    c.el.style.transform=`translate3d(${r.left-br.left+r.width/2-c.el.offsetWidth/2}px,${r.top-br.top+40}px,0) scale(.35)`;
-    const m=$('#mid');const pop=document.createElement('span');pop.className='pop';pop.textContent='+'+gain;pop.style.position='absolute';m.appendChild(pop);setTimeout(()=>pop.remove(),700);
+    c.el.style.transition='transform .28s ease-in,opacity .28s';c.el.style.opacity='0';
+    c.el.style.transform=`translate3d(${r.left-br.left+r.width/2-lane.cw/2}px,${r.top-br.top+40}px,0) scale(.35)`;
+    popXP('+'+gain,from==='pile'?'Cleared!':'');
     $('#combo').textContent=L.combo>=2?L.combo+' IN A ROW':'';
-    setTimeout(()=>{c.el.remove();lane&&(lane.cards=lane.cards.filter(x=>x!==c))},300);
-    // keep the bins moving: swap the used answer out, and every 3rd sort move the answers around
-    setTimeout(()=>{if(!lane)return;const need=new Set(lane.cards.filter(x=>x.live).map(x=>x.it.a));
-      if(!need.has(lane.ans[i]))setBin(i,decoy());
-      if(lane.okN%3===0&&!lane.cards.some(x=>x.held||x.sel)){const p=shuffle([0,1,2]);if(p.some((v,k)=>v!==k)){const a=p.map(k=>lane.ans[k]);a.forEach((x,k)=>setBin(k,x))}}},320)}
-  else{sfx.no();buzz([25,40,25]);b.classList.add('bad');setTimeout(()=>b.classList.remove('bad'),500);const ri=lane.ans.indexOf(c.it.a);if(ri>=0){bins[ri].classList.add('good');setTimeout(()=>bins[ri].classList.remove('good'),900)}wrongSort(c)}}
-function wrongSort(c){
-  c.live=false;c.sel=false;L.combo=0;L.wrong++;L.hearts--;$('#hearts').textContent=Math.max(0,L.hearts);$('#combo').textContent='';
-  lane.lvl=Math.max(0,lane.lvl-2);drawSpeed();
-  L.sWrong.add(c.it.f);L.sFirst.delete(c.it.f);
-  const belt=$('#belt'),x=Math.max(8,(lane.W-34-c.el.offsetWidth)/2);
-  c.el.classList.remove('held','sel');c.el.classList.add('no');c.el.style.transition='transform .25s';c.el.style.transform=`translate3d(${x}px,112px,0)`;
-  c.el.querySelector('b').innerHTML=`${esc(splitQ(c.it.q)[1])}<br><span style="color:var(--gd);font-size:15px">${esc(c.it.a)}</span>`;
-  L.q.splice(Math.min(L.q.length,2+Math.floor(Math.random()*2)),0,c.idx);
-  setTimeout(()=>{c.el.style.transition='opacity .25s';c.el.style.opacity='0';setTimeout(()=>{c.el.remove();lane&&(lane.cards=lane.cards.filter(x=>x!==c))},260)},1500)}
-function miss(c){track('sort_miss',{f:c.it.f,lvl:lane.lvl});sfx.no();buzz(30);const bins=[...$('#bins').querySelectorAll('.bin')],ri=lane.ans.indexOf(c.it.a);if(ri>=0){bins[ri].classList.add('good');setTimeout(()=>bins[ri].classList.remove('good'),900)}wrongSort(c)}
+    setTimeout(()=>{c.el.remove();if(lane)lane.cards=lane.cards.filter(x=>x!==c)},300);
+    if(from==='pile'){lane.pile=lane.pile.filter(x=>x!==c);lane.pile.forEach((x,k)=>{x.slot=k;place(x,true)});danger()}
+    setTimeout(()=>{if(!lane)return;const need=needed();
+      if(!need.has(lane.ans[i])){const stuck=lane.pile.map(x=>x.it.a).find(a=>!lane.ans.includes(a));setBin(i,stuck||decoy())}
+      if(lane.okN%3===0&&!lane.cards.some(x=>x.st==='held'||x.sel)){const p=shuffle([0,1,2]);if(p.some((v,k)=>v!==k)){const a=p.map(k=>lane.ans[k]);a.forEach((x,k)=>setBin(k,x))}}},320)}
+  else{sfx.no();buzz([25,40,25]);b.classList.add('bad');setTimeout(()=>b.classList.remove('bad'),500);
+    const ri=lane.ans.indexOf(c.it.a);if(ri>=0){bins[ri].classList.add('good');setTimeout(()=>bins[ri].classList.remove('good'),900)}
+    if(from==='pile'){c.st='pile';place(c,true);L.combo=0;L.wrong++;lane.lvl=Math.max(0,lane.lvl-1);drawSpeed();flashAnswer(c)}else toPile(c)}}
+function popXP(t,sub){const m=$('#mid');if(!m)return;const p=document.createElement('span');p.className='pop';p.innerHTML=t+(sub?`<small>${sub}</small>`:'');p.style.position='absolute';p.style.left='30%';m.appendChild(p);setTimeout(()=>p.remove(),700)}
+function flashAnswer(c){const em=c.el.querySelector('em');em.textContent=c.it.a;em.classList.add('on');clearTimeout(c.ft);c.ft=setTimeout(()=>em.classList.remove('on'),1700)}
+function toPile(c){
+  L.combo=0;L.wrong++;$('#combo').textContent='';lane.lvl=Math.max(0,lane.lvl-2);drawSpeed();
+  L.sWrong.add(c.it.f);L.sFirst.delete(c.it.f);c.first=false;
+  if(lane.pile.length>=lane.cap)return jam(c);
+  c.st='pile';c.slot=lane.pile.length;lane.pile.push(c);c.el.classList.add('stuck');place(c,true);flashAnswer(c);
+  // make sure its answer will turn up in a bin
+  const need=needed();if(!lane.ans.includes(c.it.a)){const fi=[0,1,2].find(i=>!need.has(lane.ans[i])||lane.ans[i]===c.it.a);if(fi!=null)setTimeout(()=>lane&&setBin(fi,c.it.a),500)}
+  danger()}
+function danger(){if(!lane)return;const d=lane.pile.length>=lane.cap;$('#ex').classList.toggle('danger',d);if(d){tone(220,.18,'sawtooth',.05);tone(180,.25,'sawtooth',.05,.2)}}
+function miss(c){track('sort_miss',{f:c.it.f,lvl:lane.lvl,pile:lane.pile.length});sfx.no();buzz(30);
+  const bins=[...$('#bins').querySelectorAll('.bin')],ri=lane.ans.indexOf(c.it.a);if(ri>=0){bins[ri].classList.add('good');setTimeout(()=>bins[ri].classList.remove('good'),900)}
+  c.x=pileX();toPile(c)}
+function jam(c){
+  const stuck=[...lane.pile,c];lane.run=false;track('jam',{sorted:L.sorted,n:L.n,lvl:lane.lvl});
+  c.st='gone';c.el.classList.add('stuck');c.el.style.transition='transform .35s cubic-bezier(.5,0,.75,0)';c.el.style.transform=`translate3d(${pileX()}px,${Math.max(0,slotY(lane.cap))}px,0) rotate(8deg)`;
+  $('#belt').classList.add('jam');$('#ex').classList.add('danger');
+  setTimeout(()=>{sfx.no();tone(90,.5,'square',.09);buzz([80,50,160]);$('#lesson').classList.add('shake');
+    const j=document.createElement('div');j.className='jamtxt';j.textContent='JAMMED!';$('#ex').appendChild(j)},330);
+  setTimeout(()=>{$('#lesson').classList.remove('shake');
+    const s=$('#sheet');s.className='sheet on no';
+    s.innerHTML=`<div><h2>The belt jammed</h2><p>These got stuck. Say each answer in your head:</p></div>
+      <div class="stucklist">${stuck.map(x=>`<div><span>${esc(x.it.q)}</span><b>${esc(x.it.a)}</b></div>`).join('')}</div>
+      <button class="btn red" id="again2">Try again</button>`;
+    $('#again2').onclick=()=>{sfx.tap();hideSheet();retrySort()}},1500)}
+function retrySort(){
+  L.sorted=0;L.combo=0;L.q=[...L.q0];L.done=L.fresh.length;prog();stopLane();exSort()}
+function finishSort(){stopLane();afterSort()}
 function afterSort(){
   // right first time in the round: level 1 -> 2
   L.keys.forEach(k=>{U.last[k]=today();if(stg(k)===1&&L.sFirst.has(k)&&!L.sWrong.has(k)){U.stage[k]=2;L.ups.add(k)}});saveU();
