@@ -406,7 +406,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 </nav>
 <div class="ov" id="list"><div class="wrap">
   <div class="top"><button class="x stk bk" aria-label="Back">&larr;</button><div><h2 class="disp">The official list</h2><p id="listsub"></p></div></div>
-  <p class="src">The official must-know list (DfE). Same for AQA, Edexcel, OCR and Eduqas.</p>
+  <p class="src" id="listsrc">The official must-know list (DfE Appendix B). Same for AQA, Edexcel, OCR A, OCR B (MEI) and Eduqas.</p>
   <div class="legend"><span class="st0">Not started</span><span class="st1">Learning</span><span class="st2">Locked in</span></div>
   <div id="listbody"></div>
   <p class="src">Every formula climbs 4 steps: Recognise → Spot it → Recall → Use it. Pass "Use it" on 2 different days and it's locked in.</p>
@@ -464,12 +464,16 @@ const OFF={
  E4:['Exponentials and logs','Power of a log','k logₐx = logₐ(xᵏ)'],E5:['Exponentials and logs','Multiplying powers','aˣ · aʸ = aˣ⁺ʸ'],E6:['Exponentials and logs','Dividing powers','aˣ ÷ aʸ = aˣ⁻ʸ'],E7:['Exponentials and logs','Power of a power','(aˣ)ʸ = aˣʸ'],
  D1:['Differentiation','xⁿ','nxⁿ⁻¹'],D2:['Differentiation','sin kx','k cos kx'],D3:['Differentiation','cos kx','−k sin kx'],D4:['Differentiation','eᵏˣ','keᵏˣ'],D5:['Differentiation','ln x','1/x'],
  D6:['Differentiation','Product rule','(fg)′ = f′g + fg′'],D7:['Differentiation','Chain rule','f(g(x))′ = f′(g(x))g′(x)'],
- I1:['Integration','∫ xⁿ dx','xⁿ⁺¹/(n + 1) + c'],I2:['Integration','∫ cos kx dx','(1/k) sin kx + c'],I3:['Integration','∫ sin kx dx','−(1/k) cos kx + c'],I4:['Integration','∫ eᵏˣ dx','(1/k)eᵏˣ + c'],
- I5:['Integration','∫ 1/x dx','ln|x| + c'],I6:['Integration','Reverse chain rule','∫ f′(g(x))g′(x) dx = f(g(x)) + c'],I7:['Integration','Area under a curve','∫ₐᵇ y dx'],
- K1:['Kinematics','Velocity','v = dr/dt'],K2:['Kinematics','Acceleration','a = dv/dt'],K3:['Kinematics','Displacement from velocity','r = ∫ v dt'],K4:['Kinematics','Velocity from acceleration','v = ∫ a dt'],
+ I1:['Integration','∫ xⁿ dx','xⁿ⁺¹/(n + 1) + c, for n ≠ −1'],I2:['Integration','∫ cos kx dx','(1/k) sin kx + c'],I3:['Integration','∫ sin kx dx','−(1/k) cos kx + c'],I4:['Integration','∫ eᵏˣ dx','(1/k)eᵏˣ + c'],
+ I5:['Integration','∫ 1/x dx','ln|x| + c, for x ≠ 0'],I6:['Integration','Reverse chain rule','∫ f′(g(x))g′(x) dx = f(g(x)) + c'],I7:['Integration','Area under a curve','∫ₐᵇ y dx, for y ≥ 0'],
+ K1:['Kinematics','Velocity','v = dr/dt'],K2:['Kinematics','Acceleration','a = dv/dt = d²r/dt²'],K3:['Kinematics','Displacement from velocity','r = ∫ v dt'],K4:['Kinematics','Velocity from acceleration','v = ∫ a dt'],
  F1:['Forces','Weight','W = mg'],F2:['Forces','Friction','F ≤ μR'],F3:['Forces','Newton\'s second law','F = ma'],
- P1:['Statistics','Mean','x̄ = Σx/n'],P2:['Statistics','Standard normal','Z = (X − μ)/σ'],
+ P1:['Statistics','Mean','x̄ = Σx/n = Σfx/Σf'],P2:['Statistics','Standard normal','Z = (X − μ)/σ, where X ~ N(μ, σ²)'],
  V1:['Vectors','Magnitude','|xi + yj + zk| = √(x² + y² + z²)'],
+ R1:['Trigonometry','Sine rule','a/sin A = b/sin B = c/sin C'],R2:['Trigonometry','Cosine rule','a² = b² + c² − 2bc cos A'],R3:['Trigonometry','Area of a triangle','Area = ½ab sin C'],
+ N1:['Mensuration','Circle circumference','C = 2πr = πd'],N2:['Mensuration','Circle area','A = πr²'],N3:['Mensuration','Pythagoras','c² = a² + b²'],N4:['Mensuration','Trapezium area','A = ½(a + b)h'],N5:['Mensuration','Prism volume','V = cross-section area × length'],
+ D8:['Differentiation','Sum rule','(f + g)′ = f′ + g′'],I8:['Integration','Sum rule','∫ (f′ + g′) dx = f + g + c'],
+ U1:['Kinematics','SUVAT (constant acceleration)','v = u + at, s = ut + ½at², v² = u² + 2as, s = ½(u + v)t, s = vt − ½at²'],
  G1:['GCSE you still need','Exact trig values','sin 30° = ½, tan 45° = 1, …'],G2:['GCSE you still need','Index basics','a⁰ = 1, a⁻¹ = 1/a']
 };
 const I=(f,q,a)=>({f,q,a});
@@ -488,18 +492,24 @@ const ITEMS=[
  I('D3','d/dx cos kx','−k sin kx'),I('D3','d/dx cos 2x','−2 sin 2x'),
  I('D4','d/dx eᵏˣ','keᵏˣ'),I('D4','d/dx e⁵ˣ','5e⁵ˣ'),I('D5','d/dx ln x','1/x'),I('D5','d/dx ln 3x','1/x'),
  I('D6','Product rule','f′g + fg′'),I('D7','Chain rule','f′(g)·g′'),
- I('I1','∫ xⁿ dx','xⁿ⁺¹/(n+1) + c'),I('I1','∫ x² dx','x³/3 + c'),I('I2','∫ cos kx dx','(1/k) sin kx + c'),I('I2','∫ cos 3x dx','⅓ sin 3x + c'),
+ I('I1','∫ xⁿ dx (n ≠ −1)','xⁿ⁺¹/(n+1) + c'),I('I1','∫ x² dx','x³/3 + c'),I('I2','∫ cos kx dx','(1/k) sin kx + c'),I('I2','∫ cos 3x dx','⅓ sin 3x + c'),
  I('I3','∫ sin kx dx','−(1/k) cos kx + c'),I('I3','∫ sin x dx','−cos x + c'),I('I4','∫ eᵏˣ dx','(1/k)eᵏˣ + c'),I('I4','∫ e²ˣ dx','½e²ˣ + c'),
  I('I5','∫ 1/x dx','ln|x| + c'),I('I6','∫ f′(g)·g′ dx','f(g(x)) + c'),I('I7','Area under y','∫ₐᵇ y dx'),
  I('K1','v from r','dr/dt'),I('K2','a from v','dv/dt'),I('K3','r from v','∫ v dt'),I('K4','v from a','∫ a dt'),
  I('F1','Weight','mg'),I('F2','Friction','F ≤ μR'),I('F3','N2L','F = ma'),
  I('P1','Mean','Σx / n'),I('P2','Z-score','Z = (X − μ)/σ'),I('V1','|xi + yj + zk|','√(x² + y² + z²)'),
  I('G1','sin 30°','½'),I('G1','cos 60°','½'),I('G1','cos 30°','√3/2'),I('G1','tan 45°','1'),I('G1','tan 60°','√3'),I('G1','tan 30°','1/√3'),
- I('G2','a⁰','1'),I('G2','a⁻¹','1/a')
+ I('G2','a⁰','1'),I('G2','a⁻¹','1/a'),
+ // added Dec 2026 after the DfE Appendix B audit. Append only: progress is stored by index.
+ I('R1','Sine rule: a / sin A','b / sin B'),I('R2','Cosine rule: a²','b² + c² − 2bc cos A'),I('R2','Cosine rule: cos A','(b² + c² − a²) / 2bc'),I('R3','Triangle area','½ab sin C'),
+ I('N1','Circle circumference','2πr'),I('N2','Circle area','πr²'),I('N3','Pythagoras: c²','a² + b²'),I('N4','Trapezium area','½(a + b)h'),I('N5','Prism volume','cross-section × length'),
+ I('D8','d/dx [f + g]','f′ + g′'),I('I8','∫ (f′ + g′) dx','f + g + c'),
+ I('K2','a from r','d²r/dt²'),I('P1','Mean (frequency table)','Σfx / Σf'),
+ I('U1','v (u, a, t)','u + at'),I('U1','s (u, a, t)','ut + ½at²'),I('U1','v² (u, a, s)','u² + 2as'),I('U1','s (u, v, t)','½(u + v)t'),I('U1','s (v, a, t)','vt − ½at²')
 ];
-const UNITS=[['alg','Algebra','🧩',['Q1','L1','L2']],['log','Logs','🔢',['E1','E2','E3','E4','E5','E6','E7']],['trig','Trig','📐',['T1','T2','T3','T4','T5','T6']],
- ['diff','Differentiation','📈',['D1','D2','D3','D4','D5','D6','D7']],['int','Integration','🌊',['I1','I2','I3','I4','I5','I6','I7']],['seq','Sequences','🔁',['S1','S2','M1','M2']],
- ['mech','Mechanics','🚀',['K1','K2','K3','K4','F1','F2','F3']],['stat','Stats','📊',['P1','P2','V1']]];
+const UNITS=[['alg','Algebra','🧩',['Q1','L1','L2']],['log','Logs','🔢',['E1','E2','E3','E4','E5','E6','E7']],['trig','Trig','📐',['T1','R1','R2','R3','T2','T3','T4','T5','T6']],
+ ['diff','Differentiation','📈',['D1','D8','D2','D3','D4','D5','D6','D7']],['int','Integration','🌊',['I1','I8','I2','I3','I4','I5','I6','I7']],['seq','Sequences','🔁',['S1','S2','M1','M2']],
+ ['mech','Mechanics','🚀',['U1','K1','K2','K3','K4','F1','F2','F3']],['stat','Stats','📊',['P1','P2','V1']],['shape','Shapes','📏',['N1','N2','N3','N4','N5']]];
 const Y2=new Set(['T2','T3','T4','T5','T6','M1','M2','S1','S2','D2','D3','D5','D6','D7','I2','I3','I4','I5','I6','P2','F2','V1']);
 const DECKS=[{id:'mustknow',name:'A-level Maths',sub:'Formulas you must know',col:'#2f63c4',ab:'A',bins:3,items:ITEMS}];
 
@@ -781,7 +791,10 @@ const BOARDS=[['AQA',''],['Edexcel','Pearson'],['OCR A',''],['OCR B','MEI'],['Ed
 const ENG=b=>!['WJEC','CCEA'].includes(b);
 const esc=t=>String(t).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const dayN=d=>Math.round(new Date(d+'T12:00:00')/864e5);
-function avail(){const y12=U&&U.year==='12';return Object.keys(OFF).filter(k=>!k.startsWith('G')&&!(y12&&Y2.has(k)))}
+// England (AQA, Edexcel, OCR A, OCR B MEI, Eduqas): DfE Appendix B, identical for all; SUVAT is printed in their booklets.
+// WJEC: same Appendix B, but SUVAT is not in its booklet. CCEA: no 3D vectors; SUVAT not confirmed on its sheet.
+function boardOK(k){const b=U&&U.board;if(k==='U1')return b==='WJEC'||b==='CCEA';if(k==='V1')return b!=='CCEA';return true}
+function avail(){const y12=U&&U.year==='12';return Object.keys(OFF).filter(k=>!k.startsWith('G')&&boardOK(k)&&!(y12&&Y2.has(k)))}
 function order(){const a=new Set(avail());return UNITS.flatMap(u=>u[3]).filter(k=>a.has(k))}
 function examDate(){return new Date(+U.exam,4,15)}
 function targetDate(){return new Date(+U.exam,3,1)}
@@ -998,8 +1011,9 @@ function openMe(){
 document.querySelectorAll('#tb button').forEach(b=>b.onclick=()=>{const t=b.dataset.t;t==='home'?home():t==='path'?openPath():openMe()});
 function openList(){
   const d=DECKS[0],groups={};
-  Object.keys(OFF).forEach(k=>{const [g,n,f]=OFF[k];const later=U&&U.year==='12'&&Y2.has(k);(groups[g]=groups[g]||[]).push({k,n,f,st:later?3:keyState(k)})});
+  Object.keys(OFF).filter(boardOK).forEach(k=>{const [g,n,f]=OFF[k];const later=U&&U.year==='12'&&Y2.has(k);(groups[g]=groups[g]||[]).push({k,n,f,st:later?3:keyState(k)})});
   $('#listsub').textContent=`${lockedN()} of ${avail().length} locked in`;
+  const bd=U&&U.board;$('#listsrc').textContent=bd==='WJEC'?'WJEC Appendix B, plus SUVAT (not in your booklet).':bd==='CCEA'?'Based on the DfE list, plus SUVAT, minus 3D vectors. CCEA has no official list, so check with your teacher.':'The official must-know list (DfE Appendix B). Same for AQA, Edexcel, OCR A, OCR B (MEI) and Eduqas.';
   const body=$('#listbody');body.innerHTML='';const lbl=['Not started','Learning','Locked in','Year 13'];
   Object.entries(groups).forEach(([g,rows])=>{
     const w=document.createElement('div');w.className='grp';const h=document.createElement('h3');h.textContent=g;
